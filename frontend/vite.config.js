@@ -42,7 +42,9 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 5181,
-      strictPort: true
+      strictPort: true,
+      // Reached over Tailscale serve (tailnet only).
+      allowedHosts: ['.ts.net']
     }
   };
 });
