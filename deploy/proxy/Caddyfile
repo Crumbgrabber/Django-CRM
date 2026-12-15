@@ -8,6 +8,11 @@
 
 (app) {
 	tls internal
+	# Office IP only. Enforced here, not in the firewall, so ACME validation on :80 keeps working later.
+	@denied not remote_ip 128.242.51.227
+	handle @denied {
+		abort
+	}
 	handle /api/* {
 		reverse_proxy {args[0]}-backend-1:8000
 	}
