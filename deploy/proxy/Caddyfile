@@ -3,6 +3,7 @@
 # Public-link tokens live in URL paths, so access logging is left off.
 {
 	auto_https disable_redirects
+	default_sni 169.58.169.19
 }
 
 (app) {
