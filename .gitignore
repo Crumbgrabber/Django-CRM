@@ -82,3 +82,14 @@ TODO.md
 deploy/.env
 .env.live
 .env.dev
+
+# Never commit data: database files, dumps, exports, backups
+*.sqlite3
+*.dump
+*.bak
+*.csv
+*.xlsx
+*.sql
+!docker/postgres/init-rls-user.sql
+pgdata/
+backups/
