@@ -1,13 +1,10 @@
-# Self-signed HTTPS on the bare IP (login cookies are Secure, so plain http fails).
-# Swap the site address for a domain later and Caddy will fetch real certificates.
+# Live is served on its domain with a Let's Encrypt cert.
 # Public-link tokens live in URL paths, so access logging is left off.
 {
 	auto_https disable_redirects
-	default_sni 169.58.169.19
 }
 
 (app) {
-	tls internal
 	# Office IP only. Enforced here, not in the firewall, so ACME validation on :80 keeps working later.
 	@denied not remote_ip 128.242.51.227
 	handle @denied {
@@ -28,11 +25,6 @@
 }
 
 # live
-https://169.58.169.19 {
+crm.yadayadamarketing.com {
 	import app yada-live
-}
-
-# dev
-https://169.58.169.19:8443 {
-	import app yada-dev
 }
