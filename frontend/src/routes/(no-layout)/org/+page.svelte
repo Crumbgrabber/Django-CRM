@@ -2,7 +2,7 @@
   import { resolve } from '$app/paths';
   import '../../../app.css';
   import '#lib/v2/styles/v2.css';
-  import imgLogo from '#lib/assets/images/logo.png';
+  import imgLogo from '#lib/assets/images/yadayada-logo.png';
   import { Building2, LogOut, Plus, ChevronRight } from '@lucide/svelte';
   import { enhance } from '$app/forms';
   import type { PageProps } from './$types';
@@ -15,14 +15,13 @@
 </script>
 
 <svelte:head>
-  <title>Choose organisation · BottleCRM</title>
+  <title>Choose organisation · Yada Yada CRM</title>
 </svelte:head>
 
 <div class="v2-root v2-auth">
   <div class="v2-auth-box">
     <a href={resolve('')} class="v2-auth-brand">
-      <img src={imgLogo} alt="" />
-      <b>BottleCRM</b>
+      <img src={imgLogo} alt="Yada Yada Marketing" />
     </a>
 
     <div class="v2-auth-card">
@@ -79,7 +78,7 @@
         <div class="v2-state" style="padding:22px 0 8px">
           <div class="v2-state-icon"><Building2 size={22} /></div>
           <h3>No organisations yet</h3>
-          <p>Create your first workspace to start using BottleCRM.</p>
+          <p>Create your first workspace to start using Yada Yada CRM.</p>
           <a href={resolve('org/new')} class="v2-btn v2-btn-primary">
             <Plus size={15} />
             Create organisation

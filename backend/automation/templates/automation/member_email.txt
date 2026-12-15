@@ -2,5 +2,5 @@
 
 Open the record: {{ url }}
 
-Sent by BottleCRM
+Sent by Yada Yada CRM
 {% endautoescape %}

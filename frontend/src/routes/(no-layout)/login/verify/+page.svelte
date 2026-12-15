@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-  <title>Sign in · BottleCRM</title>
+  <title>Sign in · Yada Yada CRM</title>
   <!-- same-origin, not no-referrer: under no-referrer the browser sends
        `Origin: null` on the form POST, and SvelteKit's CSRF check refuses it
        as cross-site (403). same-origin still keeps the token in this URL out of
@@ -35,7 +35,7 @@
         <a href={resolve('login')} class="v2-btn v2-btn-block">Back to sign in</a>
       {:else}
         <div class="v2-auth-head" style="margin-bottom:16px">
-          <h1>Sign in to BottleCRM</h1>
+          <h1>Sign in to Yada Yada CRM</h1>
           <p>Press the button to finish signing in.</p>
         </div>
         <!-- A plain submit, never an automatic one: see +page.server.ts. No
@@ -46,7 +46,7 @@
               <span class="v2-spin"></span>
               <span>Signing in…</span>
             {:else}
-              <span>Continue to BottleCRM</span>
+              <span>Continue to Yada Yada CRM</span>
             {/if}
           </button>
         </form>

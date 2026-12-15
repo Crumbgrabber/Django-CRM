@@ -79,7 +79,7 @@
   const DEBOUNCE_MS = 400;
   const SKIPPED_SHOWN = 50;
   const TOO_LARGE = 'This file is too large to upload. Split it into smaller files.';
-  const OFFLINE = 'Could not reach BottleCRM. Check your connection and try again.';
+  const OFFLINE = 'Could not reach Yada Yada CRM. Check your connection and try again.';
 
   let cfg: ImportConfig = $derived(config ?? IMPORT_ENTITIES[entity ?? 'leads']);
   let stem = $derived(cfg.fileStem ?? entity ?? 'leads');

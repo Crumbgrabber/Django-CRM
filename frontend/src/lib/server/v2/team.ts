@@ -264,7 +264,7 @@ export function createTeam(
 ): Promise<Schemas['TeamCreateResponse']> {
   return apiRequest(
     '/teams/',
-    { method: 'POST', body: { name, description, assign_users: [] } },
+    { method: 'POST', body: { name, description, users: [] } },
     { cookies }
   );
 }
@@ -284,7 +284,7 @@ export function setTeamMembers(
 ): Promise<Schemas['TeamUpdateResponse']> {
   return apiRequest(
     `/teams/${id}/`,
-    { method: 'PUT', body: { name, assign_users: profileIds } },
+    { method: 'PUT', body: { name, users: profileIds } },
     { cookies }
   );
 }

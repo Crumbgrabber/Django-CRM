@@ -36,10 +36,10 @@
 </script>
 
 <svelte:head>
-  <title>Sign in · BottleCRM</title>
+  <title>Sign in · Yada Yada CRM</title>
   <meta
     name="description"
-    content="Sign in to BottleCRM to manage your contacts, deals, and grow your business."
+    content="Sign in to Yada Yada CRM to manage your contacts, deals, and grow your business."
   />
 </svelte:head>
 

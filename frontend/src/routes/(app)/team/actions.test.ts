@@ -21,7 +21,7 @@ describe('team management actions', () => {
     });
     expect(apiRequest).toHaveBeenCalledWith(
       '/teams/',
-      { method: 'POST', body: { name: 'Executive', description: '', assign_users: [] } },
+      { method: 'POST', body: { name: 'Executive', description: '', users: [] } },
       { cookies }
     );
   });
@@ -43,7 +43,7 @@ describe('team management actions', () => {
       expect(await actions.setMembers(event(fields))).toEqual({ message: 'Team members saved.' });
       expect(apiRequest).toHaveBeenCalledWith(
         '/teams/team-1/',
-        { method: 'PUT', body: { name: 'Executive', assign_users: ids } },
+        { method: 'PUT', body: { name: 'Executive', users: ids } },
         { cookies }
       );
     }
@@ -69,12 +69,12 @@ describe('team management actions', () => {
     expect(apiRequest).toHaveBeenCalledTimes(2);
     expect(apiRequest).toHaveBeenCalledWith(
       '/teams/team-2/',
-      { method: 'PUT', body: { name: 'Treasury', assign_users: ['p1'] } },
+      { method: 'PUT', body: { name: 'Treasury', users: ['p1'] } },
       { cookies }
     );
     expect(apiRequest).toHaveBeenCalledWith(
       '/teams/team-3/',
-      { method: 'PUT', body: { name: 'Design', assign_users: [] } },
+      { method: 'PUT', body: { name: 'Design', users: [] } },
       { cookies }
     );
   });

@@ -104,6 +104,7 @@ API_RESOURCES = frozenset(
         "tags",
         "tasks",
         "teams",
+        "vendors",
         "time-entries",
         "user",
         "users",

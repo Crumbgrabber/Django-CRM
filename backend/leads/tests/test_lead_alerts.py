@@ -638,7 +638,7 @@ class TestConvertedLead:
         assert pushes == [
             (
                 str(asha.id),
-                "BottleCRM",
+                "Yada Yada CRM",
                 "Pat Okafor enquired again (Google ads)",
                 f"/contacts/{contact.id}",
                 alerts.ENQUIRED,
@@ -785,7 +785,7 @@ class TestSwitches:
         assert pushes == [
             (
                 str(asha.id),
-                "BottleCRM",
+                "Yada Yada CRM",
                 "New lead assigned: Maria Lopez (Google ads)",
                 f"/leads/{lead.id}",
                 alerts.ASSIGNED,

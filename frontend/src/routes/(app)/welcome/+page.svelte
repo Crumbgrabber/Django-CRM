@@ -35,7 +35,7 @@
 </script>
 
 <svelte:head>
-  <title>Bring in your contacts · BottleCRM</title>
+  <title>Bring in your contacts · Yada Yada CRM</title>
 </svelte:head>
 
 <PageHeader title="Bring in your contacts" center width="720px">

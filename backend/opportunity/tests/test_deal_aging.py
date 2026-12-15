@@ -431,7 +431,7 @@ class TestStaleDealsEmailOncePerStage:
 
         self._deal(org_a, admin_user, admin_profile, "Acme renewal", 21.5)
         self._check()
-        assert [m.subject for m in mail.outbox] == ["[BottleCRM] 1 deal went stale"]
+        assert [m.subject for m in mail.outbox] == ["[Yada Yada CRM] 1 deal went stale"]
         assert "Acme renewal" in mail.outbox[0].body
 
         for _ in range(3):

@@ -109,7 +109,7 @@
 <PageHeader title="Apps">
   {#snippet crumb()}<SettingsCrumb />{/snippet}
   {#snippet sub()}
-    Install an industry app to set BottleCRM up for one kind of business, and switch off the modules
+    Install an industry app to set Yada Yada CRM up for one kind of business, and switch off the modules
     this organization does not use. Neither ever deletes a record.
   {/snippet}
 </PageHeader>

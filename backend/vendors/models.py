@@ -110,6 +110,7 @@ class Bill(BaseOrgModel):
         db_table = "vendor_bills"
         ordering = ("-bill_date", "-created_at")
         indexes = [
+            models.Index(fields=["org", "-created_at"]),
             models.Index(fields=["org", "status"]),
             models.Index(fields=["org", "due_date"]),
             models.Index(fields=["vendor", "-bill_date"]),

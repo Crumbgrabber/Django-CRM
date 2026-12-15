@@ -45,7 +45,7 @@ CREATED = "lead.created"
 ENQUIRED = "lead.enquired"
 WAITING = "lead.waiting"
 
-PUSH_TITLE = "BottleCRM"
+PUSH_TITLE = "Yada Yada CRM"
 PUSH_TEXT = {
     ASSIGNED: "New lead assigned: {name}{source}",
     CREATED: "New lead: {name}{source}",

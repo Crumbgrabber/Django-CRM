@@ -141,7 +141,7 @@ describe('module logic', () => {
   it('drops tickets from the notifications line when Tickets is off', () => {
     expect(notificationsEmptyText(null)).toContain('CRM ticket activity');
     expect(notificationsEmptyText([row('tickets', { available: false })])).toBe(
-      'Notifications arrive for automation rules and updates from BottleCRM Support.'
+      'Notifications arrive for automation rules and updates from Yada Yada CRM Support.'
     );
   });
 

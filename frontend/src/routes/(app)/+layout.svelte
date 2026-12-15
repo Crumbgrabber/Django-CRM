@@ -71,7 +71,7 @@
 </script>
 
 <svelte:head>
-  <title>BottleCRM v2</title>
+  <title>Yada Yada CRM</title>
   <meta name="robots" content="noindex" />
 </svelte:head>
 

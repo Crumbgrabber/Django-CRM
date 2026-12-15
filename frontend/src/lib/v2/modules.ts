@@ -184,8 +184,8 @@ export function todayClearText(modules: ModuleRow[] | null | undefined): string 
 /** The empty notifications line; ticket activity is named only while Tickets is on. */
 export function notificationsEmptyText(modules: ModuleRow[] | null | undefined): string {
   return isOn(modules, 'tickets')
-    ? 'Notifications arrive for CRM ticket activity, automation rules, and updates from BottleCRM Support.'
-    : 'Notifications arrive for automation rules and updates from BottleCRM Support.';
+    ? 'Notifications arrive for CRM ticket activity, automation rules, and updates from Yada Yada CRM Support.'
+    : 'Notifications arrive for automation rules and updates from Yada Yada CRM Support.';
 }
 
 /**

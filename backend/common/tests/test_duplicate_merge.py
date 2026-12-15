@@ -90,6 +90,7 @@ EXPECTED_RELATIONS = {
         "invoices.Estimate.contact",
         "invoices.RecurringInvoice.contact",
         "orders.Order.contact",
+        "vendors.Vendor.contacts",
     },
     Account: {
         "accounts.AccountEmail.from_account",

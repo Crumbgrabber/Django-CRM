@@ -122,7 +122,7 @@ def fake(monkeypatch, service_account):
 def _send(asha, **kwargs):
     """Run the task the way a worker would, retries included."""
     result = push.send_push.apply(
-        args=(str(asha.id), "BottleCRM", "New lead: Maria", "/leads/1"),
+        args=(str(asha.id), "Yada Yada CRM", "New lead: Maria", "/leads/1"),
         kwargs={"verb": "lead.created", **kwargs},
     )
     restore_rls_context()
@@ -178,7 +178,7 @@ class TestSend:
         assert timeout == 10
         message = body["message"]
         assert message["notification"] == {
-            "title": "BottleCRM",
+            "title": "Yada Yada CRM",
             "body": "New lead: Maria",
         }
         assert message["data"] == {"link": "/leads/1", "verb": "lead.created"}

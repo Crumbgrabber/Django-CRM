@@ -248,7 +248,7 @@
                     >{:else}<span class="entity">{entityLabel(n)}</span>{/if}{leadSource(n)}{after}
                 {:else}
                   {#if isSupportNotification(n)}
-                    <b class="system">BottleCRM Support</b>
+                    <b class="system">Yada Yada CRM Support</b>
                   {:else if n.actor}
                     <Avatar name={actorName(n)} size={17} />
                     <b>{actorName(n)}</b>

@@ -234,6 +234,7 @@ class TestTagsUsageAndTotals:
             "web_forms": 0,
             "lead_intakes": 0,
             "macros": 0,
+            "vendors": 0,
             "projects": 0,
         }
 
@@ -252,6 +253,7 @@ class TestTagsUsageAndTotals:
             "web_forms": 0,
             "lead_intakes": 0,
             "macros": 0,
+            "vendors": 0,
             "projects": 0,
         }
 
@@ -340,6 +342,7 @@ class TestTagsUsageAndTotals:
             ("web_forms", "Web forms"),
             ("lead_intakes", "Lead webhooks"),
             ("macros", "Macros"),
+            ("vendors", "Vendors"),
         ]
         assert len(body["tags"]) == 2
         for row in body["tags"]:

@@ -185,7 +185,7 @@ def test_milestones_reached_while_off_send_nothing_after_switch_on(
     _won(org_a, admin_user, admin_profile, "35")
     check_goal_milestones()
     assert [m.subject for m in mail.outbox] == [
-        "[BottleCRM] Goal 'Quarter' reached 90%!"
+        "[Yada Yada CRM] Goal 'Quarter' reached 90%!"
     ]
 
 

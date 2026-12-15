@@ -8,7 +8,7 @@
    * splits on `data.available`, which the load sets from whether the enterprise
    * support queue answered:
    *
-   *   available   their tickets with the BottleCRM team, and a way to open one
+   *   available   their tickets with the Yada Yada CRM team, and a way to open one
    *   otherwise   how to reach a person, and what to tell them
    *
    * The second tier is not a degraded state, it is the whole of what a
@@ -143,7 +143,7 @@
       {#if data.tickets.length === 0}
         <EmptyState
           title="No support tickets"
-          body="When you need help with BottleCRM, open a ticket here. Replies and status changes stay attached to it."
+          body="When you need help with Yada Yada CRM, open a ticket here. Replies and status changes stay attached to it."
         >
           {#snippet icon()}<LifeBuoy size={21} />{/snippet}
           {#snippet actions()}

@@ -4,7 +4,6 @@ from django.db import migrations
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("common", "0063_saved_view_module_any_list"),
         ("common", "0063_teams_description_blank"),

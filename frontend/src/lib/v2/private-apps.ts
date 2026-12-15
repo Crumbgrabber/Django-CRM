@@ -2,7 +2,7 @@
 import { scopeLabel } from '#lib/v2/connected-apps.js';
 
 export const NOT_REVIEWED =
-  'BottleCRM has not reviewed this app. Install it only if you trust whoever sent you the file.';
+  'Yada Yada CRM has not reviewed this app. Install it only if you trust whoever sent you the file.';
 export const TRUST_LABEL = 'I trust whoever wrote this app';
 
 /** The consent screen's access block, as the preview sends it. */

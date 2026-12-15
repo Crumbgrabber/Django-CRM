@@ -269,7 +269,7 @@
               <div class="v2-setting-body">
                 <b>Lead alerts on the phone</b>
                 <span class="v2-sub" style="font-size:11.5px">
-                  A push to the BottleCRM app. In-app notifications are always kept.
+                  A push to the Yada Yada CRM app. In-app notifications are always kept.
                   <a href={DOCS_LEAD_ALERTS} target="_blank" rel="noopener noreferrer">Read more</a>
                 </span>
               </div>

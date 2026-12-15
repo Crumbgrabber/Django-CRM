@@ -24,7 +24,7 @@ CRLF = "\r\n"
 FOLD_OCTETS = 75
 
 PRODID = "-//BottleCRM//Task calendar feed//EN"
-CALENDAR_NAME = "BottleCRM tasks"
+CALENDAR_NAME = "Yada Yada CRM tasks"
 
 # Every control character except HTAB is illegal in a TEXT value (RFC 5545
 # 3.3.11). Line breaks are turned into the `\n` escape before this runs.

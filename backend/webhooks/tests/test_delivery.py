@@ -92,7 +92,7 @@ class TestSignature:
         text = json.loads(body)["text"]
         assert "<" not in text and ">" not in text
         assert "&lt;!channel&gt; &amp; &lt;@U1&gt;" in text
-        assert text.startswith("BottleCRM: Lead created:")
+        assert text.startswith("Yada Yada CRM: Lead created:")
 
     def test_teams_format_sends_an_adaptive_card(self, endpoint):
         endpoint.format = TEAMS
@@ -112,7 +112,7 @@ class TestSignature:
                         "body": [
                             {
                                 "type": "TextBlock",
-                                "text": "BottleCRM: Lead created: Maria Lopez",
+                                "text": "Yada Yada CRM: Lead created: Maria Lopez",
                                 "wrap": True,
                             }
                         ],
@@ -133,7 +133,7 @@ class TestSignature:
         card = json.loads(body)["attachments"][0]["content"]
         text = card["body"][0]["text"]
         assert text == (
-            "BottleCRM: Lead created: "
+            "Yada Yada CRM: Lead created: "
             "\\*\\*\\[Pay now\\](https://evil.example)\\*\\* "
             "\\_x\\_ \\`y\\` \\<at\\>All\\</at\\> # z"
         )
@@ -142,7 +142,7 @@ class TestSignature:
         from webhooks.events import PING, teams_text
 
         assert teams_text({"event": PING}) == (
-            "BottleCRM test message: this webhook is connected."
+            "Yada Yada CRM test message: this webhook is connected."
         )
 
 

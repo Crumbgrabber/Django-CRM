@@ -203,7 +203,7 @@ export function hubGroups(data: HubData): {
               {
                 href: '/settings/apps',
                 title: 'Apps',
-                body: 'Industry apps to install, and the parts of BottleCRM this organization uses.',
+                body: 'Industry apps to install, and the parts of Yada Yada CRM this organization uses.',
                 value:
                   switchedOff === null
                     ? null

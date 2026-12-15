@@ -40,7 +40,7 @@ export const actions: Actions = {
         body,
         error:
           apiStatus(error) === 404
-            ? 'This deployment has no BottleCRM support queue. The help page lists the ways to reach us.'
+            ? 'This deployment has no Yada Yada CRM support queue. The help page lists the ways to reach us.'
             : readableError(error, 'Could not open this support ticket.')
       });
     }

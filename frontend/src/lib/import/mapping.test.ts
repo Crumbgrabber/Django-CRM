@@ -127,12 +127,12 @@ describe('droppedLines', () => {
 });
 
 describe('summaryLine', () => {
-  it('says everything is already in BottleCRM when every skipped row is a duplicate', () => {
+  it('says everything is already in Yada Yada CRM when every skipped row is a duplicate', () => {
     const line = summaryLine(
       CONTACT,
       preview(0, [skip(1, 'email', 'duplicate'), skip(2, 'phone', 'duplicate')])
     );
-    expect(line).toBe('Everything in this file is already in BottleCRM.');
+    expect(line).toBe('Everything in this file is already in Yada Yada CRM.');
   });
 
   it('says the same for a lead file imported twice', () => {
@@ -140,13 +140,13 @@ describe('summaryLine', () => {
       { singular: 'prospect', plural: 'prospects' },
       preview(0, [skip(1, 'email', 'duplicate')])
     );
-    expect(line).toBe('Everything in this file is already in BottleCRM.');
+    expect(line).toBe('Everything in this file is already in Yada Yada CRM.');
   });
 
   it('reads the kind, not the message', () => {
     expect(
       summaryLine(CONTACT, preview(0, [skip(1, 'email', 'duplicate', 'Worded differently')]))
-    ).toBe('Everything in this file is already in BottleCRM.');
+    ).toBe('Everything in this file is already in Yada Yada CRM.');
     expect(
       summaryLine(CONTACT, preview(0, [skip(1, 'last_name', 'row', 'This already exists')]))
     ).toBe('Nothing in this file can be imported.');

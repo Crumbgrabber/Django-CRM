@@ -353,7 +353,7 @@ def _escape_teams(text):
 def _summary(payload, escape):
     event = payload["event"]
     if event == PING:
-        return "BottleCRM test message: this webhook is connected."
+        return "Yada Yada CRM test message: this webhook is connected."
     data = payload.get("data") or {}
     subject = (
         data.get("name")
@@ -368,7 +368,7 @@ def _summary(payload, escape):
     )
     module, _, action = event.partition(".")
     what = f"{module} {action.replace('_', ' ')}".capitalize()
-    return f"BottleCRM: {what}: {escape(subject)}"
+    return f"Yada Yada CRM: {what}: {escape(subject)}"
 
 
 def slack_text(payload):
