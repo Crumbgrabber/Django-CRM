@@ -1,0 +1,83 @@
+# Production stack for one environment (dev or live). Run per checkout:
+#   docker compose -f deploy/docker-compose.prod.yml --env-file .env.live -p yada-live up -d --build
+# Nothing here publishes a port. The shared proxy (deploy/proxy) reaches
+# `frontend` and `backend` over the external docker network "web".
+name: ${COMPOSE_PROJECT_NAME:-yada}
+
+x-backend: &backend
+  build: { context: .., dockerfile: Dockerfile }
+  env_file: ../${ENV_FILE:-.env.live}
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: ../${ENV_FILE:-.env.live}
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../docker/postgres/init-rls-user.sh:/docker-entrypoint-initdb.d/init-rls-user.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+
+  backend:
+    <<: *backend
+    command: /bin/bash /entrypoint.prod.sh
+    volumes:
+      - ../docker/backend/entrypoint.prod.sh:/entrypoint.prod.sh:ro
+      - media:/app/media
+    networks: [internal, web]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/healthz/')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
+  celery-worker:
+    <<: *backend
+    command: celery -A crm worker --loglevel=info
+    volumes: [ "media:/app/media" ]
+    networks: [internal]
+
+  celery-beat:
+    <<: *backend
+    command: celery -A crm beat --loglevel=info
+    networks: [internal]
+
+  frontend:
+    build: { context: ../frontend, dockerfile: Dockerfile }   # default `runtime` stage
+    env_file: ../${ENV_FILE:-.env.live}
+    restart: unless-stopped
+    depends_on:
+      backend: { condition: service_healthy }
+    networks: [internal, web]
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+volumes:
+  postgres_data:
+  media:
+
+networks:
+  internal:
+  web:
+    external: true
