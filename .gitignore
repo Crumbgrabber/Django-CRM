@@ -79,3 +79,6 @@ openapi.json
 TODO.md
 .playwright-mcp
 .superpowers/
+deploy/.env
+.env.live
+.env.dev

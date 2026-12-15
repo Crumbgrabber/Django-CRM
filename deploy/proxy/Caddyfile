@@ -1,0 +1,24 @@
+# Self-signed HTTPS on the bare IP (login cookies are Secure, so plain http fails).
+# Swap the site address for a domain later and Caddy will fetch real certificates.
+# Public-link tokens live in URL paths, so access logging is left off.
+{
+	auto_https disable_redirects
+}
+
+# live
+https://169.58.169.19 {
+	tls internal
+	handle /api/* { reverse_proxy yada-live-backend-1:8000 }
+	handle /static/* { reverse_proxy yada-live-backend-1:8000 }
+	handle /media/* { reverse_proxy yada-live-backend-1:8000 }
+	handle { reverse_proxy yada-live-frontend-1:3000 }
+}
+
+# dev
+https://169.58.169.19:8443 {
+	tls internal
+	handle /api/* { reverse_proxy yada-dev-backend-1:8000 }
+	handle /static/* { reverse_proxy yada-dev-backend-1:8000 }
+	handle /media/* { reverse_proxy yada-dev-backend-1:8000 }
+	handle { reverse_proxy yada-dev-frontend-1:3000 }
+}
