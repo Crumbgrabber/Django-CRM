@@ -111,6 +111,7 @@ Pooling uses psycopg 3's `psycopg_pool` through Django's PostgreSQL backend. It 
 | Variable | Default | Required | Purpose |
 | --- | --- | --- | --- |
 | `CACHE_URL` | *(empty, falls back to a per-process `LocMemCache`)* | Yes, if you run more than one worker and want rate limiting to be real | Redis URL for Django's default cache, e.g. `redis://localhost:6379/1`. DRF throttling stores its counters here. Left unset, each Gunicorn worker keeps its own counters, so the effective limit is roughly the configured rate times the worker count and it resets on every restart. |
+| `API_TOKEN_RATE_PER_MINUTE` | *(unset: no ceiling from this setting)* | No | Requests per minute allowed to each personal access token, and to the org key as one credential. Unset, blank or below 1 sets no ceiling from this setting; an installed extension may still register its own limit, and the lowest applies. Over a limit, the API answers `429` with `Retry-After`. Signed-in sessions are never counted. Counting uses the default cache, so a limit is exact only when every worker shares one (`CACHE_URL`); with the per-process fallback each worker counts separately. |
 | `WEBFORM_THROTTLE_IP` | `10/hour` | No | Rate limit for public web form submissions, per client IP per form. The client IP is `common.request_meta.client_ip` (see `NUM_PROXIES`), which a caller cannot choose, but a sender with many addresses gets many buckets, so treat this as the layer that stops ordinary flooding rather than a determined attacker. |
 | `WEBFORM_THROTTLE_GLOBAL` | `200/day` | No | Rate limit for public web form submissions, per form across all clients. No number of addresses evades this one, so it is the real backstop. Raise it for a form on a high-traffic page. |
 | `LEAD_INTAKE_THROTTLE_MINUTE` | `120/min` | No | Rate limit for posts to one lead webhook per minute, across all senders. Counted per webhook, so no number of sender addresses evades it. |
@@ -167,6 +168,12 @@ Pooling uses psycopg 3's `psycopg_pool` through Django's PostgreSQL backend. It 
 | --- | --- | --- | --- |
 | `GOOGLE_CLIENT_ID` | *(empty)* | No, leaving it blank disables Google sign-in | OAuth client ID sent to Google's token endpoint and used as the expected audience when verifying a mobile ID token. See [Google OAuth](../self-hosting/google-oauth.md#backend-configuration). |
 | `GOOGLE_CLIENT_SECRET` | *(empty)* | No, leaving it blank disables Google sign-in | OAuth client secret, alongside `GOOGLE_CLIENT_ID` above. |
+
+### Phone push
+
+| Variable | Default | Required | Purpose |
+| --- | --- | --- | --- |
+| `FCM_SERVICE_ACCOUNT_FILE` | *(empty, push off)* | No. Only to send lead alerts to phones | Path to a Firebase service-account JSON file, read by the API and the Celery worker. New in django-crm 1.39.0. With it set, lead alerts are also pushed through Firebase Cloud Messaging to the Android phones members have signed in on; empty, missing or not a service-account file, nothing is queued for push and in-app notifications and emails work as before. Only a phone app built with the same Firebase project receives the pushes, so a self-hosted server cannot push to the Play Store app. The file holds a private key: keep it out of the repository and readable only by the app's user. See [Push to phones](../features/lead-alerts.md#push-to-phones). |
 
 ### Docker bootstrap (not read by `crm/settings.py`)
 

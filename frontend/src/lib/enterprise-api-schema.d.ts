@@ -68,6 +68,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connected-apps/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["connected_apps_list"];
+        put?: never;
+        post: operations["connected_apps_connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connected-apps/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["connected_apps_disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connected-apps/{id}/replace-key/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["connected_apps_replace_key"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/objects/": {
         parameters: {
             query?: never;
@@ -114,6 +162,54 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["objects_partial_update"];
+        trace?: never;
+    };
+    "/api/objects/{key}/board/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["objects_board_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/objects/{key}/board/move/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["objects_board_move_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/objects/{key}/comments/{comment_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["objects_comments_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["objects_comments_partial_update"];
         trace?: never;
     };
     "/api/objects/{key}/fields/": {
@@ -221,7 +317,7 @@ export interface paths {
         };
         get: operations["objects_records_retrieve_2"];
         put?: never;
-        post?: never;
+        post: operations["objects_records_create_2"];
         delete: operations["objects_records_destroy"];
         options?: never;
         head?: never;
@@ -255,6 +351,134 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["objects_records_attachments_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/private-apps/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["private_apps_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/private-apps/uploads/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["private_apps_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/private-apps/uploads/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["private_apps_upload_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/private-apps/uploads/{id}/apply/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["private_apps_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/private-apps/{app_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["private_apps_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/private-apps/{app_id}/replace-key/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["private_apps_replace_key"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/real-estate/matches/{record_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["real_estate_matches_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/real-estate/matches/{record_id}/dismissed/{other_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["real_estate_matches_dismissed_update"];
+        post?: never;
+        delete: operations["real_estate_matches_dismissed_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -328,6 +552,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ApplyRequestRequest: {
+            /** @default false */
+            trust?: boolean;
+        };
         Billing: {
             can_manage: boolean;
             notice?: components["schemas"]["BillingNotice"] | null;
@@ -380,6 +608,84 @@ export interface components {
         BillingStateCodeEnum: "free" | "past_due" | "ending" | "changing" | "active";
         /** @enum {string} */
         ColorEnum: "gray" | "red" | "orange" | "amber" | "yellow" | "lime" | "green" | "emerald" | "teal" | "cyan" | "sky" | "blue" | "indigo" | "violet" | "purple" | "fuchsia" | "pink" | "rose";
+        Comment: {
+            comment: string;
+            readonly commented_by: components["schemas"]["CommentUser"] | null;
+            readonly commented_by_contact: components["schemas"]["CommentContact"] | null;
+            /** Format: date-time */
+            readonly commented_on: string;
+            readonly content_type: string;
+            /** Format: uuid */
+            readonly id: string;
+            is_internal: boolean;
+            /** Format: uuid */
+            readonly object_id: string;
+            /** Format: uuid */
+            readonly org: string;
+        };
+        CommentContact: {
+            email: (string) | null;
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+        };
+        CommentUser: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly user_details: components["schemas"]["CommentUserDetails"] | null;
+        };
+        CommentUserDetails: {
+            /** Format: email */
+            email: string;
+            name: string | null;
+            profile_pic: string | null;
+        };
+        ConnectAppRequest: {
+            kind: string;
+            name?: string;
+            scopes: string[];
+        };
+        ConnectedApp: {
+            /** Format: date-time */
+            connected_at: string;
+            connected_by: components["schemas"]["ConnectedAppPerson"] | null;
+            id: string;
+            installed_by_app: components["schemas"]["ConnectedAppInstalledBy"] | null;
+            kind: string;
+            last_failed_delivery: components["schemas"]["ConnectedAppFailure"] | null;
+            /** Format: date-time */
+            last_used_at: string | null;
+            name: string;
+            scopes: string[];
+            subscriptions: number;
+        };
+        ConnectedAppFailure: {
+            /** Format: date-time */
+            at: string;
+            error: string;
+            event: string;
+        };
+        ConnectedAppInstalledBy: {
+            id: string;
+            name: string;
+        };
+        ConnectedAppKeyResponse: {
+            app: components["schemas"]["ConnectedApp"];
+            key: string;
+        };
+        ConnectedAppKind: {
+            kind: string;
+            name: string | null;
+        };
+        ConnectedAppListResponse: {
+            apps: components["schemas"]["ConnectedApp"][];
+            catalogue: components["schemas"]["ConnectedAppKind"][];
+            scopes: string[];
+        };
+        ConnectedAppPerson: {
+            id: string;
+            name: string;
+        };
         CustomFieldOption: {
             label: string;
             value: string;
@@ -388,15 +694,22 @@ export interface components {
             key: string;
             label: string;
         };
+        /** @enum {string} */
+        CustomObjectBoardColumnKindEnum: "option" | "none" | "other";
         CustomObjectDetail: {
+            app_id: string;
+            board_field: string;
+            customizable: boolean;
             description: string;
             fields: components["schemas"]["CustomObjectField"][];
             is_active: boolean;
             key: string;
             label: string;
             label_plural: string;
+            matches: boolean;
             name_label: string;
             record_access: components["schemas"]["RecordAccessEnum"];
+            writable: boolean;
         };
         CustomObjectField: {
             display_order: number;
@@ -426,13 +739,18 @@ export interface components {
             label_plural: string;
         };
         CustomObjectSummary: {
+            app_id: string;
+            board_field: string;
+            customizable: boolean;
             description: string;
             is_active: boolean;
             key: string;
             label: string;
             label_plural: string;
+            matches: boolean;
             name_label: string;
             record_access: components["schemas"]["RecordAccessEnum"];
+            writable: boolean;
         };
         CustomRecord: {
             assigned_to: components["schemas"]["CustomRecordPerson"][];
@@ -463,11 +781,47 @@ export interface components {
             /** Format: binary */
             file: string;
         };
+        CustomRecordBoard: {
+            columns: components["schemas"]["CustomRecordBoardColumn"][];
+            field: components["schemas"]["CustomFieldRef"];
+        };
+        CustomRecordBoardCard: {
+            assigned_to: components["schemas"]["CustomRecordPerson"][];
+            can_edit: boolean;
+            /** Format: date-time */
+            created_at: string;
+            custom_fields: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            id: string;
+            name: string;
+            tags: components["schemas"]["Tags"][];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CustomRecordBoardColumn: {
+            count: number;
+            kind: components["schemas"]["CustomObjectBoardColumnKindEnum"];
+            label: string;
+            records: components["schemas"]["CustomRecordBoardCard"][];
+            value: string | null;
+        };
+        CustomRecordBoardMoveRequest: {
+            /** Format: uuid */
+            above_id?: string | null;
+            /** Format: uuid */
+            below_id?: string | null;
+            /** Format: uuid */
+            record: string;
+            value: string | null;
+        };
         CustomRecordDetail: {
             assigned_to: components["schemas"]["CustomRecordPerson"][];
             attachments: components["schemas"]["CustomRecordAttachment"][];
             can_delete: boolean;
             can_edit: boolean;
+            comments: components["schemas"]["Comment"][];
             /** Format: date-time */
             created_at: string;
             created_by: components["schemas"]["CustomRecordPerson"] | null;
@@ -534,10 +888,16 @@ export interface components {
             count: number;
             results: components["schemas"]["CustomRecord"][];
         };
+        CustomRecordMoved: {
+            record: components["schemas"]["CustomRecordBoardCard"];
+        };
         CustomRecordName: {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        CustomRecordNoteRequest: {
+            comment: string;
         };
         CustomRecordObject: {
             key: string;
@@ -599,6 +959,9 @@ export interface components {
             name_label?: string;
             record_access?: components["schemas"]["RecordAccessEnum"];
         };
+        PatchedCustomRecordNoteRequest: {
+            comment?: string;
+        };
         PatchedFieldUpdateRequest: {
             display_order?: number;
             is_active?: boolean;
@@ -607,6 +970,7 @@ export interface components {
             options?: unknown;
         };
         PatchedObjectUpdateRequest: {
+            board_field?: string;
             description?: string;
             is_active?: boolean;
             label?: string;
@@ -622,6 +986,114 @@ export interface components {
             };
             name?: string;
             tags?: string[];
+        };
+        Preview: {
+            access: components["schemas"]["PreviewAccess"];
+            action: string;
+            blocked: string[];
+            items: components["schemas"]["PreviewItem"][];
+            mode: string;
+            objects: components["schemas"]["PreviewPlaces"];
+            sample_data: components["schemas"]["PreviewSampleData"];
+        };
+        PreviewAccess: {
+            added: string[];
+            removed: string[];
+            scopes: string[];
+        };
+        PreviewItem: {
+            effect: string;
+            label: string;
+            target: string | null;
+            type: string;
+        };
+        PreviewPlaces: {
+            included: number;
+            needed: number;
+            used: number;
+        };
+        PreviewSampleData: {
+            default_on: boolean;
+            offered: boolean;
+            records: number;
+        };
+        PrivateApp: {
+            access: string[];
+            connection: components["schemas"]["PrivateAppConnection"] | null;
+            description: string;
+            id: string;
+            /** Format: date-time */
+            installed_at: string;
+            installed_by_details: components["schemas"]["PrivateAppInstalledBy"] | null;
+            name: string;
+            newer_upload: components["schemas"]["PrivateAppNewerUpload"] | null;
+            objects: components["schemas"]["PrivateAppObject"][];
+            status: string;
+            upload_id: string | null;
+            version: number;
+        };
+        PrivateAppAppliedResponse: {
+            app: components["schemas"]["PrivateApp"];
+            key: string | null;
+        };
+        PrivateAppConnection: {
+            id: string;
+            key_prefix: string;
+        };
+        PrivateAppDetail: {
+            detail: string;
+        };
+        PrivateAppFileErrors: {
+            errors: {
+                [key: string]: string[];
+            };
+        };
+        PrivateAppInstalledBy: {
+            id: string;
+            name: string;
+        };
+        PrivateAppKeyResponse: {
+            app: components["schemas"]["PrivateApp"];
+            key: string;
+        };
+        PrivateAppListResponse: {
+            apps: components["schemas"]["PrivateApp"][];
+        };
+        PrivateAppNewerUpload: {
+            id: string;
+            version: number;
+        };
+        PrivateAppObject: {
+            key: string;
+            label: string;
+        };
+        PrivateAppResponse: {
+            app: components["schemas"]["PrivateApp"];
+        };
+        PrivateAppTrustError: {
+            trust: string[];
+        };
+        PrivateAppUploadResponse: {
+            preview: components["schemas"]["Preview"];
+            upload: components["schemas"]["UploadSummary"];
+        };
+        RealEstateMatch: {
+            facts: components["schemas"]["RealEstateMatchFact"][];
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        RealEstateMatchFact: {
+            label: string;
+            value: string;
+        };
+        /** @enum {string} */
+        RealEstateMatchSideEnum: "property" | "requirement";
+        RealEstateMatches: {
+            dismissed_count: number;
+            matches: components["schemas"]["RealEstateMatch"][];
+            object: components["schemas"]["CustomObjectRef"];
+            side: components["schemas"]["RealEstateMatchSideEnum"];
         };
         /** @enum {string} */
         RecordAccessEnum: "own" | "everyone";
@@ -743,6 +1215,16 @@ export interface components {
             name: string;
             readonly slug: string;
         };
+        UploadRequestRequest: {
+            manifest: string;
+        };
+        UploadSummary: {
+            app_id: string;
+            description: string;
+            id: string;
+            name: string;
+            version: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -834,6 +1316,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillingRedirect"];
+                };
+            };
+        };
+    };
+    connected_apps_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectedAppListResponse"];
+                };
+            };
+        };
+    };
+    connected_apps_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectAppRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ConnectAppRequest"];
+                "multipart/form-data": components["schemas"]["ConnectAppRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectedAppKeyResponse"];
+                };
+            };
+        };
+    };
+    connected_apps_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    connected_apps_replace_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectedAppKeyResponse"];
                 };
             };
         };
@@ -1026,6 +1592,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomObjectSummary"];
+                };
+            };
+        };
+    };
+    objects_board_retrieve: {
+        parameters: {
+            query?: {
+                assigned_to?: string[];
+                q?: string;
+                tags?: string[];
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomRecordBoard"];
+                };
+            };
+        };
+    };
+    objects_board_move_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomRecordBoardMoveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomRecordMoved"];
+                };
+            };
+        };
+    };
+    objects_comments_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    objects_comments_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCustomRecordNoteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
                 };
             };
         };
@@ -1274,6 +1936,32 @@ export interface operations {
             };
         };
     };
+    objects_records_create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomRecordNoteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomRecordDetail"];
+                };
+            };
+        };
+    };
     objects_records_destroy: {
         parameters: {
             query?: never;
@@ -1353,6 +2041,275 @@ export interface operations {
             path: {
                 attachment_id: string;
                 key: string;
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    private_apps_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppListResponse"];
+                };
+            };
+        };
+    };
+    private_apps_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["UploadRequestRequest"];
+                "multipart/form-data": components["schemas"]["UploadRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppUploadResponse"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppUploadResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppFileErrors"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppDetail"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppDetail"];
+                };
+            };
+        };
+    };
+    private_apps_upload_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppUploadResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppDetail"];
+                };
+            };
+        };
+    };
+    private_apps_apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApplyRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApplyRequestRequest"];
+                "multipart/form-data": components["schemas"]["ApplyRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppAppliedResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppTrustError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppDetail"];
+                };
+            };
+        };
+    };
+    private_apps_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppDetail"];
+                };
+            };
+        };
+    };
+    private_apps_replace_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppKeyResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateAppDetail"];
+                };
+            };
+        };
+    };
+    real_estate_matches_retrieve: {
+        parameters: {
+            query?: {
+                dismissed?: boolean;
+            };
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RealEstateMatches"];
+                };
+            };
+        };
+    };
+    real_estate_matches_dismissed_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                other_id: string;
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    real_estate_matches_dismissed_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                other_id: string;
                 record_id: string;
             };
             cookie?: never;

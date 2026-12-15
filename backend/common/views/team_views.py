@@ -1,9 +1,8 @@
-from uuid import UUID
+import uuid
 
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.exceptions import ValidationError
-from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -11,30 +10,65 @@ from rest_framework.views import APIView
 from common import swagger_params
 from common.lookups import get_scoped_or_404
 from common.models import Profile, Teams
-from common.permissions import HasOrgContext, is_org_admin
+from common.pagination import CappedLimitOffsetPagination
+from common.permissions import HasOrgContext, is_org_admin, may_configure
 from common.serializer import (
     TeamCreateSerializer,
     TeamsSerializer,
     TeamswaggerCreateSerializer,
 )
-from common.tasks import update_team_users
+from common.tasks import remove_users, update_team_users
 from common.validators import payload_id_list, uuid_list_param, uuid_param
 
 
-def team_members(params, org):
-    value = params.get("assign_users", [])
-    if not isinstance(value, list):
-        raise ValidationError({"assign_users": ["Expected a list of Profile ids."]})
-    ids = [UUID(str(pk)) for pk in payload_id_list(value, "assign_users")]
-    profiles = list(Profile.objects.filter(id__in=ids, org=org, is_active=True))
-    if {str(profile.id) for profile in profiles} != {str(pk) for pk in ids}:
-        raise ValidationError(
-            {"assign_users": ["Choose active members of this organization."]}
+def _member_profiles(data, org):
+    """The members a team write names, or None when it names none.
+
+    ``users`` is the documented key; ``assign_users`` is the one the PUT used
+    to read. Null or blank counts as not sent, and only an explicit empty list
+    (``[]``, or that text in a form) empties a team: entries that hold no id,
+    such as ``[null]``, are refused. Every id has to be a profile of ``org``.
+    """
+    for key in ("users", "assign_users"):
+        if hasattr(data, "getlist"):
+            values = data.getlist(key)
+            value = values[0] if len(values) == 1 else values or None
+        else:
+            value = data.get(key)
+        if value is None or value == "":
+            continue
+        ids = payload_id_list(value, key)
+        emptied = value == [] or (
+            isinstance(value, str) and "".join(value.split()) == "[]"
         )
-    return profiles
+        if not ids and not emptied:
+            raise ValidationError(
+                {key: ["Send member ids, or an empty list to remove every member."]}
+            )
+        profiles = list(Profile.objects.filter(id__in=ids, org=org, is_active=True))
+        found = {profile.id for profile in profiles}
+        unknown = [i for i in dict.fromkeys(ids) if uuid.UUID(str(i)) not in found]
+        if unknown:
+            raise ValidationError(
+                {key: [f"'{i}' is not a member of this organization." for i in unknown]}
+            )
+        return profiles
+    return None
 
 
-class TeamsListView(APIView, LimitOffsetPagination):
+def _set_members(team, profiles, org):
+    """Replace the members, then queue putting them on the team's records and
+    taking whoever left off them."""
+    before = set(team.users.values_list("id", flat=True))
+    team.users.set(profiles)
+    team_id, org_id = str(team.id), str(org.id)
+    update_team_users.delay(team_id, org_id)
+    left = before - set(team.users.values_list("id", flat=True))
+    if left:
+        remove_users.delay(sorted(str(i) for i in left), team_id, org_id)
+
+
+class TeamsListView(APIView, CappedLimitOffsetPagination):
     model = Teams
     permission_classes = (IsAuthenticated, HasOrgContext)
 
@@ -124,7 +158,7 @@ class TeamsListView(APIView, LimitOffsetPagination):
         },
     )
     def post(self, request, *args, **kwargs):
-        if not is_org_admin(self.request.profile):
+        if not may_configure(self.request.profile):
             return Response(
                 {
                     "error": True,
@@ -133,12 +167,12 @@ class TeamsListView(APIView, LimitOffsetPagination):
                 status=status.HTTP_403_FORBIDDEN,
             )
         params = self.request.data
-        profiles = team_members(params, request.profile.org)
+        members = _member_profiles(params, request.profile.org)
         serializer = TeamCreateSerializer(data=params, request_obj=request)
         if serializer.is_valid():
             team_obj = serializer.save(org=request.profile.org)
-
-            team_obj.users.set(profiles)
+            if members:
+                team_obj.users.add(*members)
             return Response(
                 {"error": False, "message": "Team Created Successfully"},
                 status=status.HTTP_200_OK,
@@ -196,7 +230,7 @@ class TeamsDetailView(APIView):
         },
     )
     def put(self, request, pk, *args, **kwargs):
-        if not is_org_admin(self.request.profile):
+        if not may_configure(self.request.profile):
             return Response(
                 {
                     "error": True,
@@ -206,15 +240,14 @@ class TeamsDetailView(APIView):
             )
         params = request.data
         self.team = self.get_object(pk)
-        profiles = team_members(params, request.profile.org)
+        members = _member_profiles(params, request.profile.org)
         serializer = TeamCreateSerializer(
             data=params, instance=self.team, request_obj=request
         )
         if serializer.is_valid():
             team_obj = serializer.save()
-
-            team_obj.users.set(profiles)
-            update_team_users.delay(pk, str(request.profile.org.id))
+            if members is not None:
+                _set_members(team_obj, members, request.profile.org)
             return Response(
                 {"error": False, "message": "Team Updated Successfully"},
                 status=status.HTTP_200_OK,
@@ -241,7 +274,7 @@ class TeamsDetailView(APIView):
     )
     def patch(self, request, pk, *args, **kwargs):
         """Handle partial updates to a team."""
-        if not is_org_admin(self.request.profile):
+        if not may_configure(self.request.profile):
             return Response(
                 {
                     "error": True,
@@ -251,11 +284,14 @@ class TeamsDetailView(APIView):
             )
         params = request.data
         self.team = self.get_object(pk)
+        members = _member_profiles(params, request.profile.org)
         serializer = TeamCreateSerializer(
             data=params, instance=self.team, request_obj=request, partial=True
         )
         if serializer.is_valid():
-            serializer.save()
+            team_obj = serializer.save()
+            if members is not None:
+                _set_members(team_obj, members, request.profile.org)
             return Response(
                 {"error": False, "message": "Team Updated Successfully"},
                 status=status.HTTP_200_OK,
@@ -280,7 +316,7 @@ class TeamsDetailView(APIView):
         },
     )
     def delete(self, request, pk, **kwargs):
-        if not is_org_admin(self.request.profile):
+        if not may_configure(self.request.profile):
             return Response(
                 {
                     "error": True,

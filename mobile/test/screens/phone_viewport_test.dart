@@ -24,6 +24,12 @@ import 'package:bottle_crm/data/models/escalation_policy.dart';
 import 'package:bottle_crm/data/models/macro.dart';
 import 'package:bottle_crm/data/models/mailbox.dart';
 import 'package:bottle_crm/data/models/org_settings.dart';
+import 'package:bottle_crm/data/models/profile.dart';
+import 'package:bottle_crm/providers/profile_provider.dart';
+import 'package:bottle_crm/screens/settings/profile_screen.dart';
+import 'package:bottle_crm/services/push_messaging.dart';
+import 'package:bottle_crm/widgets/common/push_host.dart';
+import 'package:bottle_crm/widgets/common/push_prompt.dart';
 import 'package:bottle_crm/data/models/reopen_policy.dart';
 import 'package:bottle_crm/data/models/invoice.dart';
 import 'package:bottle_crm/data/models/time_entry.dart';
@@ -138,10 +144,12 @@ import 'package:bottle_crm/screens/settings/automation/try_rule_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 
 import '../support/automation_fixtures.dart';
+import '../support/fake_push.dart';
 
 /// The newest screens, rendered at a real phone.
 ///
@@ -721,6 +729,21 @@ void main() {
             _FakeObjectsApi(_objRecordJson(canEdit, canDelete)),
           ),
           attachmentBytesProvider.overrideWith((ref, id) async => null),
+          relatedProvider((to: 'obj:$_objKey', id: _objId)).overrideWith(
+            (ref) async => RelatedAnswer(
+              groups: [
+                RelatedGroup(
+                  objectKey: 'enquiry',
+                  objectLabel: _objLong60,
+                  fieldKey: 'property',
+                  fieldLabel: _objLong64,
+                  records: const [
+                    RelatedRecordRef(id: _objLeadId, name: _objAddress),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ],
         child: routed(
           const ObjectRecordDetailScreen(objectKey: _objKey, recordId: _objId),
@@ -769,6 +792,7 @@ void main() {
     required bool admin,
     required bool writes,
     bool archived = false,
+    bool? customizable,
   }) => ProviderScope(
     overrides: [
       isOrgAdminProvider.overrideWithValue(admin),
@@ -777,7 +801,19 @@ void main() {
       ),
       objectSettingsProvider(_objKey).overrideWith(
         (ref) async => ObjectSettingsData(
-          summary: archived ? _objSummaryArchived : _objSummary,
+          summary: archived
+              ? _objSummaryArchived
+              : customizable == null
+              ? _objSummary
+              : ObjectSummary(
+                  key: _objKey,
+                  label: _objLong60,
+                  labelPlural: _objLong60,
+                  nameLabel: 'Address',
+                  description: _objSummary.description,
+                  writable: true,
+                  customizable: customizable,
+                ),
           fields: _objFields,
         ),
       ),
@@ -3365,6 +3401,119 @@ void main() {
     });
   });
 
+  group('lead alerts at 390px', () {
+    Widget profileApp() => ProviderScope(
+      overrides: [
+        profileProvider.overrideWith(_FakeAlertProfile.new),
+        myAccessTokensProvider.overrideWith(_FakeNoMyTokens.new),
+      ],
+      child: const MaterialApp(home: ProfileScreen()),
+    );
+
+    Widget leadFeedApp() => ProviderScope(
+      overrides: [
+        notificationsProvider.overrideWith(_FakeLeadAlertNotifications.new),
+      ],
+      child: routed(const NotificationsScreen()),
+    );
+
+    Widget bannerApp() => ProviderScope(
+      overrides: [
+        authProvider.overrideWith(_FakeSignedIn.new),
+        notificationsProvider.overrideWith(_FakeLeadAlertNotifications.new),
+      ],
+      child: MaterialApp(
+        builder: (context, child) => PushHost(child: child!),
+        home: const Scaffold(body: Text('home')),
+      ),
+    );
+
+    Widget promptApp() => MaterialApp(
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () => offerPushPrompt(context),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    for (final scale in [1.0, 1.5]) {
+      testWidgets('profile switches fit, text scale $scale', (tester) async {
+        await pump(tester, profileApp(), textScale: scale);
+        await tester.ensureVisible(find.text('Lead alerts on the phone'));
+        await tester.pumpAndSettle();
+        expect(find.text('Lead alerts by email'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('organization edit reminder fits, text scale $scale', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          organizationEditApp(isAdmin: true),
+          textScale: scale,
+        );
+        await scrollForm(
+          tester,
+          find.text('Remind the assignee when a lead waits more than'),
+        );
+        expect(
+          find.text('Remind the assignee when a lead waits more than'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the four lead verbs fit, text scale $scale', (tester) async {
+        await pump(tester, leadFeedApp(), textScale: scale);
+        expect(find.text('New lead: Maria Lopez (Google ads)'), findsOneWidget);
+        expect(find.text('Maria Lopez is waiting for a reply'), findsOneWidget);
+        await scrollToEnd(tester);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the foreground banner fits, text scale $scale', (
+        tester,
+      ) async {
+        final push = FakePush();
+        PushMessaging.instance = push;
+        addTearDown(() => PushMessaging.instance = const NoPushMessaging());
+        await pump(tester, bannerApp(), textScale: scale);
+        push.foreground.add(
+          const PushMessage(
+            body:
+                'New lead assigned: Maria Lopez-Fernandez de la Cruz '
+                '(Google ads, summer campaign)',
+            link: '/leads/3f2b8c1e-5a4d-4e8b-9c3a-1d2e3f4a5b6c',
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.textContaining('Maria Lopez-Fernandez'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(seconds: 9));
+      });
+
+      testWidgets('the permission prompt fits, text scale $scale', (
+        tester,
+      ) async {
+        PushMessaging.instance = FakePush();
+        addTearDown(() => PushMessaging.instance = const NoPushMessaging());
+        SharedPreferences.setMockInitialValues({});
+        await pump(tester, promptApp(), textScale: scale);
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        expect(find.text('Get lead alerts'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
   group('organization edit at 390px', () {
     testWidgets('renders without overflowing', (tester) async {
       await pump(tester, organizationEditApp(isAdmin: true));
@@ -3822,6 +3971,13 @@ void main() {
         expect(tester.takeException(), isNull);
         await scrollToEnd(tester);
         expect(tester.takeException(), isNull);
+        await tester.scrollUntilVisible(
+          find.text('Related'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text('Related'), findsOneWidget);
       });
 
       testWidgets('the record detail, read only, $at', (tester) async {
@@ -3910,6 +4066,25 @@ void main() {
         expect(tester.takeException(), isNull);
         await scrollToEnd(tester);
         expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('one app object settings on a plan that locks shape, $at', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          objSettingsApp(admin: true, writes: false, customizable: false),
+          textScale: scale,
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text(objectShapeLockedNotice), findsOneWidget);
+        expect(find.text('Add field'), findsNothing);
+        expect(find.text('Edit object'), findsNothing);
+        expect(find.text('Edit'), findsNothing);
+        expect(find.text('Who sees records'), findsOneWidget);
+        await scrollToEnd(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Turn off'), findsWidgets);
       });
 
       testWidgets('one archived object settings, $at', (tester) async {
@@ -6680,6 +6855,7 @@ final _objSummary = ObjectSummary(
   labelPlural: _objLong60,
   nameLabel: 'Address',
   description: 'Every property we list, sell or manage for an owner.',
+  matches: true,
 );
 
 final _objSummaryArchived = ObjectSummary(
@@ -6940,6 +7116,34 @@ class _FakeObjectsApi extends CustomObjectsApi {
     String key,
     String id,
   ) async => ApiResponse(success: true, data: record, statusCode: 200);
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> fetchMatches(
+    String id, {
+    bool dismissed = false,
+  }) async => ApiResponse(
+    success: true,
+    statusCode: 200,
+    data: {
+      'side': 'property',
+      'object': {
+        'key': 'requirement',
+        'label': _objLong60,
+        'label_plural': _objLong60,
+      },
+      'dismissed_count': 2,
+      'matches': [
+        for (final n in ['Asha Raman', _objLong64])
+          {
+            'id': '44444444-4444-4444-4444-44444444444${n.length % 10}',
+            'name': n,
+            'facts': [
+              {'label': _objLong60, 'value': _objLong64},
+            ],
+          },
+      ],
+    },
+  );
 }
 
 class _NoObjectDuplicates extends DuplicatesApi {
@@ -7022,5 +7226,55 @@ class _FakeLeadMailboxes extends MailboxesNotifier {
         'is_generated': true,
       }),
     ],
+  );
+}
+
+class _FakeAlertProfile extends ProfileNotifier {
+  @override
+  Future<Profile> build() async => const Profile(
+    id: 'p1',
+    user: AuthUser(id: 'u1', email: 'user@example.com', name: 'Ada Lovelace'),
+  );
+}
+
+class _FakeLeadAlertNotifications extends NotificationsNotifier {
+  @override
+  Future<void> quietRefresh() async {}
+
+  @override
+  Future<NotificationFeed> build() async {
+    AppNotification lead(
+      String verb,
+      String id, {
+      String name = 'Maria Lopez',
+    }) => AppNotification(
+      id: id,
+      verb: verb,
+      entityName: name,
+      leadSource: 'Google ads',
+      link: '/leads/3f2b8c1e-5a4d-4e8b-9c3a-1d2e3f4a5b6c',
+      createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
+    );
+    final items = [
+      lead('lead.assigned', 'l1'),
+      lead('lead.created', 'l2'),
+      lead('lead.enquired', 'l3', name: 'Maria Lopez-Fernandez de la Cruz'),
+      AppNotification(
+        id: 'l4',
+        verb: 'lead.waiting',
+        entityName: 'Maria Lopez',
+        link: '/leads/3f2b8c1e-5a4d-4e8b-9c3a-1d2e3f4a5b6c',
+        createdAt: DateTime.now().subtract(const Duration(minutes: 1)),
+      ),
+    ];
+    return NotificationFeed(items: items, unreadCount: 4, total: 4);
+  }
+}
+
+class _FakeSignedIn extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+    isAuthenticated: true,
+    selectedOrganization: Organization(id: 'o1', name: 'Acme'),
   );
 }

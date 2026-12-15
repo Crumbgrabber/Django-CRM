@@ -133,6 +133,7 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/custom-fields/{id}/` | DELETE, GET, PUT |
 | `/api/dashboard/` | GET |
 | `/api/dashboard/today/` | GET |
+| `/api/devices/` | DELETE, POST |
 | `/api/documents/` | GET, POST |
 | `/api/documents/{id}/` | DELETE, GET, PATCH, PUT |
 | `/api/documents/{id}/download/` | GET |
@@ -188,6 +189,7 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/leads/intakes/{id}/key/` | POST |
 | `/api/leads/intakes/{id}/test/` | POST |
 | `/api/leads/kanban/` | GET |
+| `/api/leads/outcomes/` | GET |
 | `/api/leads/pipelines/` | GET, POST |
 | `/api/leads/pipelines/{id}/` | DELETE, GET, PUT |
 | `/api/leads/pipelines/{pipeline_pk}/stages/` | POST |

@@ -5,11 +5,13 @@ from django.contrib.auth.password_validation import (
     validate_password as django_validate_password,
 )
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from common.app_members import app_member_name, is_app_member_address
 from common.custom_fields import validate_definition_options
 from common.links import frontend_url
 from common.models import (
@@ -201,6 +203,7 @@ class OrgSettingsSerializer(serializers.ModelSerializer):
             "number_date_part",
             "number_padding",
             "invoice_number_start",
+            "lead_reminder_minutes",
             # Vertical pack. Read-only -- see the class docstring.
             "vertical",
             "terminology",
@@ -243,6 +246,14 @@ class OrgSettingsSerializer(serializers.ModelSerializer):
 
     def validate_logo(self, logo):
         return validate_upload_size(logo)
+
+    def update(self, instance, validated_data):
+        # Only off to on: a change of minutes keeps the leads already waiting
+        # since then due under the new value.
+        turning_on = validated_data.get("lead_reminder_minutes") is not None
+        if turning_on and instance.lead_reminder_minutes is None:
+            validated_data["lead_reminder_since"] = timezone.now()
+        return super().update(instance, validated_data)
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_logo_url(self, obj):
@@ -351,6 +362,9 @@ class SocialLoginSerializer(serializers.Serializer):
 class CommentUserDetailsSerializer(serializers.Serializer):
     email = serializers.EmailField()
     profile_pic = serializers.CharField(allow_null=True)
+    # An app member's name (`common.app_members`); null for a person, whom the
+    # clients name by `email` as before.
+    name = serializers.CharField(allow_null=True)
 
 
 class CommentUserSerializer(serializers.ModelSerializer):
@@ -365,7 +379,11 @@ class CommentUserSerializer(serializers.ModelSerializer):
     @extend_schema_field(CommentUserDetailsSerializer(allow_null=True))
     def get_user_details(self, obj):
         if obj.user:
-            return {"email": obj.user.email, "profile_pic": obj.user.profile_pic}
+            return {
+                "email": obj.user.email,
+                "profile_pic": obj.user.profile_pic,
+                "name": app_member_name(obj),
+            }
         return None
 
 
@@ -787,6 +805,9 @@ class CreateUserSerializer(serializers.ModelSerializer):
             ):
                 raise serializers.ValidationError("Given Email id already exists")
             return email.lower()
+        # An app member's account is never a person to invite.
+        if is_app_member_address(email):
+            raise serializers.ValidationError("This address cannot be invited.")
         # Creating a membership: an account owned elsewhere is reused by the
         # view, so only same-org duplicates are rejected here.
         if not Profile.objects.filter(user__email__iexact=email, org=self.org).exists():
@@ -982,10 +1003,11 @@ class ProfileSerializer(serializers.ModelSerializer):
 
 
 class ProfileSelfUpdateSerializer(serializers.Serializer):
-    """The two fields a user may change on their OWN profile via PATCH /api/profile/.
+    """The fields a user may change on their OWN profile via PATCH /api/profile/.
 
-    Deliberately just ``phone`` (on Profile) and ``name`` (on User). Role, org
-    and the ``has_*_access`` flags are NOT here:
+    Deliberately just ``phone`` and the two lead alert switches (on Profile)
+    and ``name`` (on User). Role, org and the ``has_*_access`` flags are NOT
+    here:
     those decide permissions and are an admin's to set. Leaving them out is what
     keeps this self-edit endpoint from becoming the same self-serve privilege
     escalation ``CreateProfileSerializer`` once was. A field the serializer does
@@ -1004,6 +1026,8 @@ class ProfileSelfUpdateSerializer(serializers.Serializer):
         max_length=20,
         validators=[flexible_phone_validator],
     )
+    lead_alerts_email = serializers.BooleanField(required=False)
+    lead_alerts_push = serializers.BooleanField(required=False)
 
 
 class AttachmentsSerializer(serializers.ModelSerializer):
@@ -1443,6 +1467,8 @@ class ProfileDetailSerializer(serializers.ModelSerializer):
             "is_active",
             "teams",
             "last_login",
+            "lead_alerts_email",
+            "lead_alerts_push",
         ]
 
 
@@ -1459,8 +1485,8 @@ class ActivityUserSerializer(serializers.Serializer):
 
     @extend_schema_field(str)
     def get_name(self, obj):
-        """Get display name from email"""
-        return obj.user.email.split("@")[0]
+        """An app member's name, else the email's local part."""
+        return app_member_name(obj) or obj.user.email.split("@")[0]
 
 
 class DashboardActivitySerializer(serializers.ModelSerializer):
@@ -1551,17 +1577,20 @@ class TeamCreateSerializer(serializers.ModelSerializer):
 
 
 class TeamswaggerCreateSerializer(serializers.ModelSerializer):
-    assign_users = serializers.ListField(
-        child=serializers.UUIDField(), required=False, allow_empty=True
-    )
+    """The team body the views read. ``users`` replaces the members and names
+    only people of the org; left out, null or blank, an edit keeps the members
+    and a new team has none. An empty list removes every member."""
+
+    users = serializers.ListField(child=serializers.UUIDField(), required=False)
 
     class Meta:
         model = Teams
         fields = (
             "name",
             "description",
-            "assign_users",
+            "users",
         )
+        extra_kwargs = {"description": {"required": False}}
 
 
 class PersonalAccessTokenListSerializer(serializers.ModelSerializer):

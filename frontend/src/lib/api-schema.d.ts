@@ -399,27 +399,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/login/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * @description Email + password sign-in, for deployments with no outbound email and no
-         *     Google. Returns the same payload as the magic-link code flow. Never creates
-         *     an account: accounts come from an admin invite or the magic-link flow.
-         */
-        post: operations["auth_login_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/auth/logout/": {
         parameters: {
             query?: never;
@@ -2278,6 +2257,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/devices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Register or refresh this phone's push token for the caller. A token
+         *     another member registered in this org moves to the caller, and the
+         *     caller keeps only their newest `DEVICES_PER_MEMBER` phones here.
+         */
+        post: operations["devices_register"];
+        /** @description Drop the caller's own row for this token in this org, if any. */
+        delete: operations["devices_forget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/": {
         parameters: {
             query?: never;
@@ -3421,6 +3422,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leads/outcomes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Per person: leads won and lost inside the window among those assigned
+         *     to them now, the win rate, the median time from arrival to won, and the
+         *     leads that arrived inside the window.
+         *
+         *     Comparing colleagues is an org aggregate, so an admin gets a row for every
+         *     active member and the org's totals, and anyone else gets only their own
+         *     row and no totals.
+         */
+        get: operations["leads_outcomes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leads/pipelines/": {
         parameters: {
             query?: never;
@@ -4407,7 +4433,7 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * @description Admin revoke of ANY token in the org, org-scoped, not profile-scoped.
+         * @description Admin revoke of any person's token in the org, org-scoped, not profile-scoped.
          *
          *     Separate from ``PersonalAccessTokenDetailView`` (which stays self-only): an
          *     admin cleaning up a deactivated colleague's token cannot use the self path.
@@ -5666,70 +5692,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/vendors/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["vendors_retrieve"];
-        put?: never;
-        post: operations["vendors_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/vendors/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["vendors_retrieve_2"];
-        put: operations["vendors_update"];
-        post?: never;
-        delete: operations["vendors_destroy"];
-        options?: never;
-        head?: never;
-        patch: operations["vendors_partial_update"];
-        trace?: never;
-    };
-    "/api/vendors/bills/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["vendors_bills_retrieve"];
-        put?: never;
-        post: operations["vendors_bills_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/vendors/bills/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["vendors_bills_retrieve_2"];
-        put: operations["vendors_bills_update"];
-        post?: never;
-        delete: operations["vendors_bills_destroy"];
-        options?: never;
-        head?: never;
-        patch: operations["vendors_bills_partial_update"];
-        trace?: never;
-    };
     "/api/webforms/": {
         parameters: {
             query?: never;
@@ -6338,7 +6300,7 @@ export interface components {
             id: string;
             /** Format: email */
             email: string;
-            /** @description Get display name from email */
+            /** @description An app member's name, else the email's local part. */
             readonly name: string;
             profile_pic: string | null;
         };
@@ -6976,85 +6938,6 @@ export interface components {
             status: string;
             text: string;
         };
-        Bill: {
-            /** Format: uuid */
-            readonly id: string;
-            /** Format: uuid */
-            vendor: string;
-            readonly vendor_name: string;
-            bill_number: string;
-            /** Format: date */
-            bill_date: string;
-            /** Format: date */
-            due_date: string | null;
-            currency: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /**
-             * Total
-             * Format: decimal
-             */
-            total_amount: string;
-            /** Format: decimal */
-            amount_paid: string;
-            /** Format: decimal */
-            readonly balance_due: string;
-            status: components["schemas"]["BillStatusEnum"];
-            readonly is_overdue: boolean;
-            notes: string;
-            /**
-             * Format: uuid
-             * @description Organization this record belongs to
-             */
-            readonly org: string;
-            /** Format: date-time */
-            readonly created_at: string;
-            /**
-             * Last Modified At
-             * Format: date-time
-             */
-            readonly updated_at: string;
-            /** Format: uuid */
-            readonly created_by: string | null;
-            /**
-             * Last Modified By
-             * Format: uuid
-             */
-            readonly updated_by: string | null;
-        };
-        BillListResponse: {
-            count: number;
-            /** Format: uri */
-            next: string | null;
-            /** Format: uri */
-            previous: string | null;
-            results: components["schemas"]["Bill"][];
-        };
-        BillRequest: {
-            /** Format: uuid */
-            vendor: string;
-            bill_number?: string;
-            /** Format: date */
-            bill_date: string;
-            /** Format: date */
-            due_date?: string | null;
-            currency?: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /**
-             * Total
-             * Format: decimal
-             */
-            total_amount?: string;
-            /** Format: decimal */
-            amount_paid?: string;
-            status?: components["schemas"]["BillStatusEnum"];
-            notes?: string;
-        };
-        /**
-         * @description * `UNPAID` - Unpaid
-         *     * `PARTIALLY_PAID` - Partly paid
-         *     * `PAID` - Paid
-         *     * `VOID` - Void
-         * @enum {string}
-         */
-        BillStatusEnum: "UNPAID" | "PARTIALLY_PAID" | "PAID" | "VOID";
         /**
          * @description * `GB` - United Kingdom
          *     * `AF` - Afghanistan
@@ -7447,21 +7330,6 @@ export interface components {
             updated_by: string | null;
             /** Format: uuid */
             readonly board: string;
-            /** Format: uuid */
-            org: string;
-        };
-        /** @description Serializer for board members */
-        BoardMemberRequest: {
-            /** Format: uuid */
-            profile_id?: string;
-            role?: components["schemas"]["BoardMemberRoleEnum"];
-            /** Format: uuid */
-            created_by?: string | null;
-            /**
-             * Last Modified By
-             * Format: uuid
-             */
-            updated_by?: string | null;
             /** Format: uuid */
             org: string;
         };
@@ -8577,6 +8445,7 @@ export interface components {
             /** Format: email */
             email: string;
             profile_pic: string | null;
+            name: string | null;
         };
         /** @description Serializer for reading Contact data */
         Contact: {
@@ -9697,6 +9566,15 @@ export interface components {
             /** Format: decimal */
             total_amount: string;
         };
+        DeviceTokenDeleteRequest: {
+            token: string;
+        };
+        DeviceTokenRequest: {
+            token: string;
+            platform: components["schemas"]["PlatformEnum"];
+            /** @default  */
+            app_version?: string;
+        };
         /**
          * @description * `inbound` - Inbound
          *     * `outbound` - Outbound
@@ -9879,9 +9757,10 @@ export interface components {
          *     * `Event` - Event
          *     * `Document` - Document
          *     * `Team` - Team
+         *     * `CustomRecord` - Custom record
          * @enum {string}
          */
-        EntityTypeEnum: "Account" | "Lead" | "Contact" | "Opportunity" | "Case" | "Task" | "Invoice" | "Event" | "Document" | "Team";
+        EntityTypeEnum: "Account" | "Lead" | "Contact" | "Opportunity" | "Case" | "Task" | "Invoice" | "Event" | "Document" | "Team" | "CustomRecord";
         EscalationBreachCounts: {
             first_response: number;
             resolution: number;
@@ -10286,9 +10165,10 @@ export interface components {
         /**
          * @description * `json` - Signed JSON
          *     * `slack` - Slack incoming webhook
+         *     * `teams` - Teams message
          * @enum {string}
          */
-        FormatEnum: "json" | "slack";
+        FormatEnum: "json" | "slack" | "teams";
         /**
          * @description * `WEEKLY` - Weekly
          *     * `BIWEEKLY` - Bi-weekly
@@ -11772,6 +11652,31 @@ export interface components {
             message: string;
             lead: components["schemas"]["LeadKanbanCard"];
         };
+        LeadOutcomesResponse: {
+            /** Format: date */
+            since: string;
+            /** Format: date */
+            measured_since: string;
+            rows: components["schemas"]["LeadOutcomesRow"][];
+            totals: components["schemas"]["LeadOutcomesTotals"] | null;
+        };
+        LeadOutcomesRow: {
+            /** Format: uuid */
+            profile: string;
+            name: string;
+            won: number;
+            lost: number;
+            win_rate: number | null;
+            median_seconds_to_win: number | null;
+            new_leads: number;
+        };
+        LeadOutcomesTotals: {
+            won: number;
+            lost: number;
+            win_rate: number | null;
+            median_seconds_to_win: number | null;
+            new_leads: number;
+        };
         LeadPatchResponse: {
             error: boolean;
             message: string;
@@ -11867,6 +11772,14 @@ export interface components {
             stage_type: string;
             pipeline: components["schemas"]["LeadPipelineRef"];
         };
+        /**
+         * @description * `5` - 5 minutes
+         *     * `15` - 15 minutes
+         *     * `30` - 30 minutes
+         *     * `60` - 60 minutes
+         * @enum {integer}
+         */
+        LeadReminderMinutesEnum: 5 | 15 | 30 | 60;
         /** @description Schema only: who first answered a lead, as `LeadSerializer` sends it. */
         LeadResponder: {
             id: string;
@@ -12830,6 +12743,7 @@ export interface components {
             number_date_part: components["schemas"]["NumberDatePartEnum"];
             number_padding: number;
             invoice_number_start: number;
+            lead_reminder_minutes: (components["schemas"]["LeadReminderMinutesEnum"] | components["schemas"]["NullEnum"]) | null;
             /** @description Pack id applied to this org, e.g. 'real-estate'. Descriptive only. */
             readonly vertical: string;
             /** @description Label overrides, e.g. {'lead.plural': 'Enquiries'}. */
@@ -12905,23 +12819,32 @@ export interface components {
          * @enum {string}
          */
         OutcomeEnum: "connected" | "no_answer" | "voicemail" | "busy" | "wrong_number";
-        /** @description Response-only: `ProfileView`'s profile, which also names the caller's teams. */
+        /**
+         * @description Response-only: `ProfileView`'s profile, which also names the caller's
+         *     teams and their lead alert switches.
+         *
+         *     The teams are not on the shared `ProfileSerializer` (nested into many
+         *     records), which keeps the extra query and the wider output on this one
+         *     self-profile endpoint, off the hot path.
+         */
         OwnProfile: {
             /** Format: uuid */
             readonly id: string;
             readonly user_details: components["schemas"]["ProfileUserDetails"];
-            role: components["schemas"]["ProfileRoleEnum"];
+            readonly role: components["schemas"]["ProfileRoleEnum"];
             /** Format: uuid */
-            address: string | null;
-            has_marketing_access: boolean;
-            has_sales_access: boolean;
-            phone: string | null;
+            readonly address: string | null;
+            readonly has_marketing_access: boolean;
+            readonly has_sales_access: boolean;
+            readonly phone: string | null;
             /** Format: date */
-            date_of_joining: string | null;
-            is_active: boolean;
+            readonly date_of_joining: string | null;
+            readonly is_active: boolean;
             /** Format: date-time */
             readonly created_at: string;
             readonly teams: string[];
+            readonly lead_alerts_email: boolean;
+            readonly lead_alerts_push: boolean;
         };
         PackApplyReport: {
             created: components["schemas"]["PackCreatedItem"][];
@@ -12960,19 +12883,6 @@ export interface components {
             name: string;
             description: string;
             version: number;
-        };
-        /** @description Serializer for email + password sign-in. */
-        PasswordLoginRequest: {
-            /** Format: email */
-            email: string;
-            password: string;
-        };
-        PasswordLoginResponse: {
-            access_token: string;
-            refresh_token: string;
-            user: components["schemas"]["UserDetail"];
-            organizations: components["schemas"]["AuthOrg"][];
-            current_org?: components["schemas"]["AuthOrg"];
         };
         /**
          * @description The request body `common/views/settings_views.py` actually reads.
@@ -13044,25 +12954,6 @@ export interface components {
             approver_role?: components["schemas"]["ApproverRoleEnum"];
             approver_ids?: string[];
             is_active?: boolean;
-        };
-        PatchedBillRequest: {
-            /** Format: uuid */
-            vendor?: string;
-            bill_number?: string;
-            /** Format: date */
-            bill_date?: string;
-            /** Format: date */
-            due_date?: string | null;
-            currency?: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /**
-             * Total
-             * Format: decimal
-             */
-            total_amount?: string;
-            /** Format: decimal */
-            amount_paid?: string;
-            status?: components["schemas"]["BillStatusEnum"];
-            notes?: string;
         };
         /** @description Serializer for boards */
         PatchedBoardRequest: {
@@ -13815,6 +13706,7 @@ export interface components {
             number_date_part?: components["schemas"]["NumberDatePartEnum"];
             number_padding?: number;
             invoice_number_start?: number;
+            lead_reminder_minutes?: (components["schemas"]["LeadReminderMinutesEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         /**
          * @description Public org representation, nested into most CRM records.
@@ -13858,10 +13750,11 @@ export interface components {
             is_active?: boolean;
         };
         /**
-         * @description The two fields a user may change on their OWN profile via PATCH /api/profile/.
+         * @description The fields a user may change on their OWN profile via PATCH /api/profile/.
          *
-         *     Deliberately just ``phone`` (on Profile) and ``name`` (on User). Role, org
-         *     and the ``has_*_access`` flags are NOT here:
+         *     Deliberately just ``phone`` and the two lead alert switches (on Profile)
+         *     and ``name`` (on User). Role, org and the ``has_*_access`` flags are NOT
+         *     here:
          *     those decide permissions and are an admin's to set. Leaving them out is what
          *     keeps this self-edit endpoint from becoming the same self-serve privilege
          *     escalation ``CreateProfileSerializer`` once was. A field the serializer does
@@ -13875,6 +13768,8 @@ export interface components {
         PatchedProfileSelfUpdateRequest: {
             name?: string;
             phone?: string;
+            lead_alerts_email?: boolean;
+            lead_alerts_push?: boolean;
         };
         /** @description The whole write body, for the API schema only. */
         PatchedProjectBodyRequest: {
@@ -14144,10 +14039,15 @@ export interface components {
             /** @description Maximum tasks allowed in this stage (null = unlimited) */
             wip_limit?: number | null;
         };
+        /**
+         * @description The team body the views read. ``users`` replaces the members and names
+         *     only people of the org; left out, null or blank, an edit keeps the members
+         *     and a new team has none. An empty list removes every member.
+         */
         PatchedTeamswaggerCreateRequest: {
             name?: string;
             description?: string;
-            assign_users?: string[];
+            users?: string[];
         };
         /**
          * @description Update path for /api/time-entries/<pk>/.
@@ -14179,8 +14079,6 @@ export interface components {
         /** @description It is swagger for creating or updating user */
         PatchedUserCreateSwaggerRequest: {
             email?: string;
-            name?: string;
-            password?: string;
             role?: components["schemas"]["ProfileRoleEnum"];
             phone?: string | null;
             alternate_phone?: string | null;
@@ -14190,29 +14088,6 @@ export interface components {
             state?: string;
             pincode?: string;
             country?: string;
-        };
-        PatchedVendorRequest: {
-            /** Vendor Name */
-            name?: string;
-            email?: (string) | null;
-            phone?: (string) | null;
-            website?: (string) | null;
-            industry?: (components["schemas"]["IndustryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            currency?: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** Address */
-            address_line?: string | null;
-            city?: string | null;
-            state?: string | null;
-            /** Postal Code */
-            postcode?: string | null;
-            country?: (components["schemas"]["CountryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            assigned_to?: string[];
-            teams?: string[];
-            contacts?: string[];
-            tags?: string[];
-            /** Notes */
-            description?: string | null;
-            is_active?: boolean;
         };
         PatchedWebFormDetailRequest: {
             name?: string;
@@ -14365,6 +14240,12 @@ export interface components {
             /** Format: date-time */
             readonly revoked_at: string | null;
         };
+        /**
+         * @description * `android` - Android
+         *     * `ios` - iOS
+         * @enum {string}
+         */
+        PlatformEnum: "android" | "ios";
         PortalArticleDetailResponse: {
             article: components["schemas"]["PortalSolutionDetail"];
             related: components["schemas"]["PortalRelatedArticle"][];
@@ -14640,6 +14521,8 @@ export interface components {
             readonly teams: string[];
             /** Format: date-time */
             readonly last_login: string | null;
+            lead_alerts_email: boolean;
+            lead_alerts_push: boolean;
         };
         ProfileEmail: {
             /** Format: uuid */
@@ -14649,7 +14532,7 @@ export interface components {
         };
         ProfilePatchUpdateResponse: {
             message: string;
-            user_obj: components["schemas"]["Profile"];
+            user_obj: components["schemas"]["OwnProfile"];
         };
         ProfileRequest: {
             role?: components["schemas"]["ProfileRoleEnum"];
@@ -16665,13 +16548,18 @@ export interface components {
         };
         TeamsRequest: {
             name: string;
-            description?: string;
+            description: string;
             created_by: components["schemas"]["UserRequest"] | null;
         };
+        /**
+         * @description The team body the views read. ``users`` replaces the members and names
+         *     only people of the org; left out, null or blank, an edit keeps the members
+         *     and a new team has none. An empty list removes every member.
+         */
         TeamswaggerCreateRequest: {
             name: string;
             description?: string;
-            assign_users?: string[];
+            users?: string[];
         };
         /**
          * @description * `email` - Email
@@ -16940,8 +16828,6 @@ export interface components {
         /** @description It is swagger for creating or updating user */
         UserCreateSwaggerRequest: {
             email: string;
-            name?: string;
-            password?: string;
             role: components["schemas"]["ProfileRoleEnum"];
             phone?: string | null;
             alternate_phone?: string | null;
@@ -17003,7 +16889,6 @@ export interface components {
             is_active: boolean;
             /** Format: date-time */
             readonly created_at: string;
-            alternate_phone: string | null;
             readonly active_token_count: number;
         };
         /** @description Response-only: one org in `UserDetailSerializer.organizations`. */
@@ -17059,82 +16944,6 @@ export interface components {
             admin_email: string;
             roles: string[][];
             status: string[][];
-        };
-        Vendor: {
-            /** Format: uuid */
-            readonly id: string;
-            /** Vendor Name */
-            name: string;
-            email: (string) | null;
-            phone: (string) | null;
-            website: (string) | null;
-            industry: (components["schemas"]["IndustryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            currency: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** Address */
-            address_line: string | null;
-            city: string | null;
-            state: string | null;
-            /** Postal Code */
-            postcode: string | null;
-            country: (components["schemas"]["CountryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            assigned_to: string[];
-            teams: string[];
-            contacts: string[];
-            tags: string[];
-            /** Notes */
-            description: string | null;
-            is_active: boolean;
-            /**
-             * Format: uuid
-             * @description Organization this record belongs to
-             */
-            readonly org: string;
-            /** Format: date-time */
-            readonly created_at: string;
-            /**
-             * Last Modified At
-             * Format: date-time
-             */
-            readonly updated_at: string;
-            /** Format: uuid */
-            readonly created_by: string | null;
-            /**
-             * Last Modified By
-             * Format: uuid
-             */
-            readonly updated_by: string | null;
-            readonly can_delete: boolean;
-        };
-        VendorListResponse: {
-            count: number;
-            /** Format: uri */
-            next: string | null;
-            /** Format: uri */
-            previous: string | null;
-            results: components["schemas"]["Vendor"][];
-        };
-        VendorRequest: {
-            /** Vendor Name */
-            name: string;
-            email?: (string) | null;
-            phone?: (string) | null;
-            website?: (string) | null;
-            industry?: (components["schemas"]["IndustryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            currency?: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** Address */
-            address_line?: string | null;
-            city?: string | null;
-            state?: string | null;
-            /** Postal Code */
-            postcode?: string | null;
-            country?: (components["schemas"]["CountryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            assigned_to?: string[];
-            teams?: string[];
-            contacts?: string[];
-            tags?: string[];
-            /** Notes */
-            description?: string | null;
-            is_active?: boolean;
         };
         WebFormAnalyticsDay: {
             /** Format: date */
@@ -18242,31 +18051,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoogleOAuthResponse"];
-                };
-            };
-        };
-    };
-    auth_login_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PasswordLoginRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PasswordLoginRequest"];
-                "multipart/form-data": components["schemas"]["PasswordLoginRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PasswordLoginResponse"];
                 };
             };
         };
@@ -22008,6 +21792,54 @@ export interface operations {
             };
         };
     };
+    devices_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceTokenRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DeviceTokenRequest"];
+                "multipart/form-data": components["schemas"]["DeviceTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    devices_forget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceTokenDeleteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DeviceTokenDeleteRequest"];
+                "multipart/form-data": components["schemas"]["DeviceTokenDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     documents_list: {
         parameters: {
             query?: {
@@ -24166,6 +23998,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeadKanbanResponse"];
+                };
+            };
+        };
+    };
+    leads_outcomes: {
+        parameters: {
+            query?: {
+                /** @description Window in days, 7 to 90 (default 30) */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOutcomesResponse"];
                 };
             };
         };
@@ -28498,294 +28352,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamsAndUsersResponse"];
-                };
-            };
-        };
-    };
-    vendors_retrieve: {
-        parameters: {
-            query?: {
-                limit?: number;
-                offset?: number;
-                search?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VendorListResponse"];
-                };
-            };
-        };
-    };
-    vendors_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VendorRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["VendorRequest"];
-                "multipart/form-data": components["schemas"]["VendorRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Vendor"];
-                };
-            };
-        };
-    };
-    vendors_retrieve_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Vendor"];
-                };
-            };
-        };
-    };
-    vendors_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VendorRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["VendorRequest"];
-                "multipart/form-data": components["schemas"]["VendorRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Vendor"];
-                };
-            };
-        };
-    };
-    vendors_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    vendors_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedVendorRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedVendorRequest"];
-                "multipart/form-data": components["schemas"]["PatchedVendorRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Vendor"];
-                };
-            };
-        };
-    };
-    vendors_bills_retrieve: {
-        parameters: {
-            query?: {
-                limit?: number;
-                offset?: number;
-                overdue?: boolean;
-                status?: string;
-                vendor?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BillListResponse"];
-                };
-            };
-        };
-    };
-    vendors_bills_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BillRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["BillRequest"];
-                "multipart/form-data": components["schemas"]["BillRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Bill"];
-                };
-            };
-        };
-    };
-    vendors_bills_retrieve_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Bill"];
-                };
-            };
-        };
-    };
-    vendors_bills_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BillRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["BillRequest"];
-                "multipart/form-data": components["schemas"]["BillRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Bill"];
-                };
-            };
-        };
-    };
-    vendors_bills_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    vendors_bills_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedBillRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedBillRequest"];
-                "multipart/form-data": components["schemas"]["PatchedBillRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Bill"];
                 };
             };
         };

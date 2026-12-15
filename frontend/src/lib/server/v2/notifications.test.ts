@@ -144,3 +144,29 @@ describe('estimate notifications', () => {
     }
   });
 });
+
+describe('lead notifications', () => {
+  const id = '4d60686d-bd3d-4e33-b114-ab36f194a6cd';
+
+  it('knows the four lead verbs and links to the lead', () => {
+    for (const v of ['assigned', 'created', 'enquired', 'waiting']) {
+      expect(PRODUCED_VERBS).toContain(`lead.${v}`);
+    }
+    expect(resolvedLink(`/leads/${id}`)).toBe(`/leads/${id}`);
+  });
+
+  it('opens the contact for a repeat enquiry on a converted lead', () => {
+    expect(resolvedLink(`/contacts/${id}`)).toBe(`/contacts/${id}`);
+  });
+});
+
+describe('object match and seat notifications', () => {
+  const id = '4d60686d-bd3d-4e33-b114-ab36f194a6cd';
+
+  it('knows both verbs and links to the custom record', () => {
+    expect(PRODUCED_VERBS).toContain('real_estate.match');
+    expect(PRODUCED_VERBS).toContain('education.seat_open');
+    expect(resolvedLink(`/objects/batch/${id}`)).toBe(`/objects/batch/${id}`);
+    expect(resolvedLink('/objects/Bad Key/' + id)).toBe('');
+  });
+});

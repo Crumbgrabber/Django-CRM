@@ -239,6 +239,12 @@ void main() {
         'estimate.accepted',
         'estimate.declined',
         'project.retainer_invoice',
+        'lead.assigned',
+        'lead.created',
+        'lead.enquired',
+        'lead.waiting',
+        'real_estate.match',
+        'education.seat_open',
       ]);
     });
 

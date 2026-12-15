@@ -461,6 +461,15 @@ class ApiConfig {
   static String objectRecord(String key, String id) =>
       '${objectRecords(key)}${_checked(_uuid, id, 'id')}/';
 
+  /// The object's board, and the move of one card on it.
+  static String objectBoard(String key) => '${object(key)}board/';
+
+  static String objectBoardMove(String key) => '${objectBoard(key)}move/';
+
+  /// A note on a record of the object, addressed by the comment's id.
+  static String objectComment(String key, String commentId) =>
+      '${object(key)}comments/${_checked(_uuid, commentId, 'commentId')}/';
+
   static String objectRecordAttachments(String key, String id) =>
       '${objectRecord(key, id)}attachments/';
 
@@ -471,6 +480,14 @@ class ApiConfig {
   ) =>
       '${objectRecordAttachments(key, id)}'
       '${_checked(_uuid, attachmentId, 'attachmentId')}/';
+
+  /// The matches of a property or requirement record, and the dismissal of
+  /// one pair from either side.
+  static String realEstateMatches(String id) =>
+      '$apiBaseUrl/real-estate/matches/${_checked(_uuid, id, 'id')}/';
+
+  static String realEstateMatchDismissed(String id, String otherId) =>
+      '${realEstateMatches(id)}dismissed/${_checked(_uuid, otherId, 'otherId')}/';
 
   static String get orgModules => '$apiBaseUrl/org/modules/';
 
@@ -851,6 +868,10 @@ class ApiConfig {
   /// Mark every unread notification read.
   static String get notificationsReadAll =>
       '$apiBaseUrl/notifications/read-all/';
+
+  /// This phone's push token: POST registers it for the caller in the current
+  /// org, DELETE (body `{token}`) removes the caller's own row for it.
+  static String get devices => '$apiBaseUrl/devices/';
 
   // ==========================================================================
   // USERS & TAGS ENDPOINTS

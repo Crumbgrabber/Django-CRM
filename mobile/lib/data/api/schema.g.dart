@@ -735,6 +735,10 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/dashboard/': {'GET': <String>{}},
   '/api/dashboard/today/': {'GET': <String>{}},
+  '/api/devices/': {
+    'POST': <String>{'app_version', 'platform', 'token'},
+    'DELETE': <String>{'token'},
+  },
   '/api/documents/': {
     'GET': <String>{},
     'POST': <String>{'document_file', 'shared_to', 'teams', 'title'},
@@ -1234,6 +1238,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/leads/intakes/{id}/key/': {'POST': <String>{}},
   '/api/leads/intakes/{id}/test/': {'POST': <String>{}},
   '/api/leads/kanban/': {'GET': <String>{}},
+  '/api/leads/outcomes/': {'GET': <String>{}},
   '/api/leads/pipelines/': {
     'GET': <String>{},
     'POST': <String>{
@@ -1611,6 +1616,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'estimate_number_prefix',
       'invoice_number_prefix',
       'invoice_number_start',
+      'lead_reminder_minutes',
       'logo',
       'name',
       'number_date_part',
@@ -1653,7 +1659,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/profile/': {
     'GET': <String>{},
-    'PATCH': <String>{'name', 'phone'},
+    'PATCH': <String>{'lead_alerts_email', 'lead_alerts_push', 'name', 'phone'},
   },
   '/api/profile/calendar-feed/': {
     'GET': <String>{},
@@ -6957,19 +6963,21 @@ class CommentUser {
 }
 
 class CommentUserDetails {
-  const CommentUserDetails(this.json, {this.email, this.profilePic});
+  const CommentUserDetails(this.json, {this.email, this.profilePic, this.name});
 
   factory CommentUserDetails.fromJson(Map<String, dynamic> json) =>
       CommentUserDetails(
         json,
         email: _string(json['email']),
         profilePic: _string(json['profile_pic']),
+        name: _string(json['name']),
       );
 
   /// The object as received, for handing it to its own model.
   final Map<String, dynamic> json;
   final String? email;
   final String? profilePic;
+  final String? name;
 }
 
 class Contact {
@@ -12373,6 +12381,96 @@ class LeadMoveResponse {
   final LeadKanbanCard? lead;
 }
 
+class LeadOutcomesResponse {
+  const LeadOutcomesResponse(
+    this.json, {
+    this.since,
+    this.measuredSince,
+    this.rows,
+    this.totals,
+  });
+
+  factory LeadOutcomesResponse.fromJson(Map<String, dynamic> json) =>
+      LeadOutcomesResponse(
+        json,
+        since: _string(json['since']),
+        measuredSince: _string(json['measured_since']),
+        rows: _list(json['rows'], (v) => _object(v, LeadOutcomesRow.fromJson)),
+        totals: _object(json['totals'], LeadOutcomesTotals.fromJson),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? since;
+  final String? measuredSince;
+  final List<LeadOutcomesRow>? rows;
+  final LeadOutcomesTotals? totals;
+}
+
+class LeadOutcomesRow {
+  const LeadOutcomesRow(
+    this.json, {
+    this.profile,
+    this.name,
+    this.won,
+    this.lost,
+    this.winRate,
+    this.medianSecondsToWin,
+    this.newLeads,
+  });
+
+  factory LeadOutcomesRow.fromJson(Map<String, dynamic> json) =>
+      LeadOutcomesRow(
+        json,
+        profile: _string(json['profile']),
+        name: _string(json['name']),
+        won: _int(json['won']),
+        lost: _int(json['lost']),
+        winRate: _int(json['win_rate']),
+        medianSecondsToWin: _int(json['median_seconds_to_win']),
+        newLeads: _int(json['new_leads']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? profile;
+  final String? name;
+  final int? won;
+  final int? lost;
+  final int? winRate;
+  final int? medianSecondsToWin;
+  final int? newLeads;
+}
+
+class LeadOutcomesTotals {
+  const LeadOutcomesTotals(
+    this.json, {
+    this.won,
+    this.lost,
+    this.winRate,
+    this.medianSecondsToWin,
+    this.newLeads,
+  });
+
+  factory LeadOutcomesTotals.fromJson(Map<String, dynamic> json) =>
+      LeadOutcomesTotals(
+        json,
+        won: _int(json['won']),
+        lost: _int(json['lost']),
+        winRate: _int(json['win_rate']),
+        medianSecondsToWin: _int(json['median_seconds_to_win']),
+        newLeads: _int(json['new_leads']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final int? won;
+  final int? lost;
+  final int? winRate;
+  final int? medianSecondsToWin;
+  final int? newLeads;
+}
+
 class LeadPatchResponse {
   const LeadPatchResponse(
     this.json, {
@@ -14589,6 +14687,7 @@ class OrgSettings {
     this.numberDatePart,
     this.numberPadding,
     this.invoiceNumberStart,
+    this.leadReminderMinutes,
     this.vertical,
     this.terminology,
     this.memberCount,
@@ -14624,6 +14723,7 @@ class OrgSettings {
     numberDatePart: _string(json['number_date_part']),
     numberPadding: _int(json['number_padding']),
     invoiceNumberStart: _int(json['invoice_number_start']),
+    leadReminderMinutes: _int(json['lead_reminder_minutes']),
     vertical: _string(json['vertical']),
     terminology: _map(json['terminology'], _string),
     memberCount: _int(json['member_count']),
@@ -14657,6 +14757,7 @@ class OrgSettings {
   final String? numberDatePart;
   final int? numberPadding;
   final int? invoiceNumberStart;
+  final int? leadReminderMinutes;
   final String? vertical;
   final Map<String, String>? terminology;
   final int? memberCount;
@@ -14756,6 +14857,8 @@ class OwnProfile {
     this.isActive,
     this.createdAt,
     this.teams,
+    this.leadAlertsEmail,
+    this.leadAlertsPush,
   });
 
   factory OwnProfile.fromJson(Map<String, dynamic> json) => OwnProfile(
@@ -14771,6 +14874,8 @@ class OwnProfile {
     isActive: _bool(json['is_active']),
     createdAt: _string(json['created_at']),
     teams: _list(json['teams'], _string),
+    leadAlertsEmail: _bool(json['lead_alerts_email']),
+    leadAlertsPush: _bool(json['lead_alerts_push']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -14786,6 +14891,8 @@ class OwnProfile {
   final bool? isActive;
   final String? createdAt;
   final List<String>? teams;
+  final bool? leadAlertsEmail;
+  final bool? leadAlertsPush;
 }
 
 class PackApplyReport {
@@ -15578,6 +15685,8 @@ class ProfileDetail {
     this.isActive,
     this.teams,
     this.lastLogin,
+    this.leadAlertsEmail,
+    this.leadAlertsPush,
   });
 
   factory ProfileDetail.fromJson(Map<String, dynamic> json) => ProfileDetail(
@@ -15594,6 +15703,8 @@ class ProfileDetail {
     isActive: _bool(json['is_active']),
     teams: _list(json['teams'], _string),
     lastLogin: _string(json['last_login']),
+    leadAlertsEmail: _bool(json['lead_alerts_email']),
+    leadAlertsPush: _bool(json['lead_alerts_push']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -15610,6 +15721,8 @@ class ProfileDetail {
   final bool? isActive;
   final List<String>? teams;
   final String? lastLogin;
+  final bool? leadAlertsEmail;
+  final bool? leadAlertsPush;
 }
 
 class ProfileEmail {
@@ -15634,13 +15747,13 @@ class ProfilePatchUpdateResponse {
       ProfilePatchUpdateResponse(
         json,
         message: _string(json['message']),
-        userObj: _object(json['user_obj'], Profile.fromJson),
+        userObj: _object(json['user_obj'], OwnProfile.fromJson),
       );
 
   /// The object as received, for handing it to its own model.
   final Map<String, dynamic> json;
   final String? message;
-  final Profile? userObj;
+  final OwnProfile? userObj;
 }
 
 class ProfileUserDetails {
