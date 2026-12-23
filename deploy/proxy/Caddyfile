@@ -10,6 +10,16 @@
 	handle @denied {
 		abort
 	}
+	# These are also web app routes, authenticated by its session cookie. The mobile
+	# app and API clients send a credential header and stay on Django.
+	@web_app_api {
+		path /api/search /api/notifications* /api/documents/*/download /api/attachments/*/download /api/duplicates/* /api/tickets/export* /api/invoices/export* /api/contacts/export* /api/accounts/export* /api/leads/export* /api/deals/export* /api/time-entries/report/export* /api/objects/pick* /api/objects/*/export*
+		not header Authorization *
+		not header Token *
+	}
+	handle @web_app_api {
+		reverse_proxy {args[0]}-frontend-1:3000
+	}
 	handle /api/* {
 		reverse_proxy {args[0]}-backend-1:8000
 	}
