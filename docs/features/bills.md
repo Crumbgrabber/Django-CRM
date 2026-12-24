@@ -39,7 +39,9 @@ A purchase entered on a credit card is a cost. Paying the card off is not.
 
 Anything owed (a payable, net pay clearing, a payroll deduction, a reimbursement) keeps the categories
 it was for, and they count when it is paid, also after it was moved to another liability account. A
-credit cancels only what is still unpaid on its date; a refund counts when the money goes back.
+credit cancels only what is still unpaid on its date; a refund counts when the money goes back. A
+cost moved to another category before it is paid shows the old category on the payment date, with
+the move itself listed on its own date.
 
 A bill payment or customer receipt follows the bill or invoice LineLedger applied it to. A payment
 entered as a plain journal is matched to an open amount on the same account and contact: the same

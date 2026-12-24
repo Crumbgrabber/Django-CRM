@@ -502,6 +502,39 @@ def test_a_partly_known_moved_debt_flags_the_rest(connected, admin_client, on_re
     assert sum(r["amount_cents"] for r in other) == 10_000 - on_record
 
 
+LOAN, TAX_TWO = 31, 32
+OWED_ACCOUNTS += [
+    account(LOAN, "Loan", "liability", "long_term_liability"),
+    account(TAX_TWO, "Second tax account", "liability", "tax_payable"),
+]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "opened,source,destination",
+    [
+        # A loan refinanced, and sales tax moved, then paid.
+        ((CHECKING, LOAN), LOAN, REIMBURSE),
+        ((CHECKING, TAX), TAX, TAX_TWO),
+    ],
+)
+def test_paying_a_moved_balance_stays_listed(
+    connected, admin_client, opened, source, destination
+):
+    into, owed = opened
+    books = books_of(
+        journal(1, "2026-10-02", (into, 1_000), (owed, -1_000)),
+        journal(2, "2026-10-09", (source, 1_000), (destination, -1_000)),
+        journal(3, "2026-11-02", (destination, 1_000), (CHECKING, -1_000)),
+    )
+    data = press_refresh(admin_client, books).json()
+    assert data["unfollowed_payments"] == 0
+    listed = admin_client.get(TRANSACTIONS, {"month": "2026-11"}).json()
+    assert [(r["kind"], r["amount_cents"]) for r in listed["results"]] == [
+        ("other", 1_000)
+    ]
+
+
 @pytest.mark.django_db
 def test_members_are_refused(connected, user_client):
     for url in (SUMMARY, TRANSACTIONS, VENDORS):
