@@ -29,7 +29,6 @@ const ALL = [
   'documents',
   'invoices',
   'timesheet',
-  'vendors',
   'bills'
 ];
 const hrefs = (groups: any[], label: string) =>
@@ -56,7 +55,7 @@ describe('sidebarGroups', () => {
   });
 
   it('drops a group left empty', () => {
-    const g = sidebarGroups(rows(ALL, ['invoices', 'timesheet', 'vendors', 'bills']), {});
+    const g = sidebarGroups(rows(ALL, ['invoices', 'timesheet', 'bills']), {});
     expect(g.map((x) => x.label)).toEqual(['Sell', 'Serve', 'Run']);
   });
 
@@ -75,7 +74,7 @@ describe('sidebarGroups', () => {
   });
 
   it('uses the default order for a null list', () => {
-    const g = sidebarGroups(null, {});
+    const g = sidebarGroups(null, { isAdmin: true });
     expect(hrefs(g, 'Sell')).toEqual([
       '/',
       '/pipeline',
@@ -85,7 +84,7 @@ describe('sidebarGroups', () => {
       '/accounts',
       '/contacts'
     ]);
-    expect(hrefs(g, 'Bill')).toEqual(['/invoices', '/timesheet', '/vendors', '/bills']);
+    expect(hrefs(g, 'Bill')).toEqual(['/invoices', '/timesheet', '/bills']);
   });
 
   it('labels by terminology and keeps admin items for admins', () => {
@@ -149,13 +148,10 @@ describe('palette copy', () => {
   });
 });
 
-it('shows Vendors and Bills by their own modules, not Invoices', () => {
-  expect(hrefs(sidebarGroups(rows(ALL, ['invoices'])), 'Bill')).toEqual([
-    '/timesheet',
-    '/vendors',
-    '/bills'
-  ]);
-  expect(hrefs(sidebarGroups(rows(ALL, ['bills'])), 'Bill')).toContain('/vendors');
-  expect(hrefs(sidebarGroups(rows(ALL, ['bills'])), 'Bill')).not.toContain('/bills');
-  expect(hrefs(sidebarGroups(rows(ALL, ['vendors'])), 'Bill')).not.toContain('/vendors');
+it('shows Bills to admins by its own module, not Invoices', () => {
+  const bill = (off: string[], isAdmin = true) =>
+    hrefs(sidebarGroups(rows(ALL, off), { isAdmin }), 'Bill');
+  expect(bill(['invoices'])).toEqual(['/timesheet', '/bills']);
+  expect(bill(['bills'])).not.toContain('/bills');
+  expect(bill([], false)).not.toContain('/bills');
 });

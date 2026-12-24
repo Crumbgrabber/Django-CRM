@@ -125,6 +125,16 @@ Pooling uses psycopg 3's `psycopg_pool` through Django's PostgreSQL backend. It 
 | `PORTAL_LOGIN_THROTTLE_ORG` | `100/hour` | No | Rate limit for customer portal sign-in code requests, per org across all clients. Reaching it pauses portal sign-in for that org only. |
 | `CALENDAR_FEED_THROTTLE_TOKEN` | `60/hour` | No | Rate limit for the task calendar feed, per feed URL across all clients. Bucketed on the token's hash, never the raw token. A calendar app polls every few minutes at most, so this is only reached by something hammering one URL. |
 
+## Bills (LineLedger)
+
+[Bills](../features/bills.md) shows a read-only copy of one company's books. All three must be set.
+
+| Variable | Default | Required | Description |
+|---|---|---|---|
+| `LINELEDGER_API_URL` | empty | For Bills | Base URL of your LineLedger, as the backend reaches it. |
+| `LINELEDGER_API_KEY` | empty | For Bills | A read-only LineLedger API key. Make one with only the accounting and purchases read scopes. Keep it out of git. |
+| `LINELEDGER_ORG_ID` | empty | For Bills | The UUID of the one organization that may read those books. |
+
 ### Imports
 
 | Variable | Default | Required | Purpose |

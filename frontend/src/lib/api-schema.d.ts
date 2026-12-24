@@ -662,6 +662,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bills/refresh/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bills_refresh_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bills/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bills_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bills/transactions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bills_transactions_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bills/vendors/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bills_vendors_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/boards/": {
         parameters: {
             query?: never;
@@ -5713,70 +5777,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/vendors/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["vendors_retrieve"];
-        put?: never;
-        post: operations["vendors_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/vendors/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["vendors_retrieve_2"];
-        put: operations["vendors_update"];
-        post?: never;
-        delete: operations["vendors_destroy"];
-        options?: never;
-        head?: never;
-        patch: operations["vendors_partial_update"];
-        trace?: never;
-    };
-    "/api/vendors/bills/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["vendors_bills_retrieve"];
-        put?: never;
-        post: operations["vendors_bills_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/vendors/bills/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["vendors_bills_retrieve_2"];
-        put: operations["vendors_bills_update"];
-        post?: never;
-        delete: operations["vendors_bills_destroy"];
-        options?: never;
-        head?: never;
-        patch: operations["vendors_bills_partial_update"];
-        trace?: never;
-    };
     "/api/webforms/": {
         parameters: {
             query?: never;
@@ -7023,85 +7023,6 @@ export interface components {
             status: string;
             text: string;
         };
-        Bill: {
-            /** Format: uuid */
-            readonly id: string;
-            /** Format: uuid */
-            vendor: string;
-            readonly vendor_name: string;
-            bill_number: string;
-            /** Format: date */
-            bill_date: string;
-            /** Format: date */
-            due_date: string | null;
-            currency: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /**
-             * Total
-             * Format: decimal
-             */
-            total_amount: string;
-            /** Format: decimal */
-            amount_paid: string;
-            /** Format: decimal */
-            readonly balance_due: string;
-            status: components["schemas"]["BillStatusEnum"];
-            readonly is_overdue: boolean;
-            notes: string;
-            /**
-             * Format: uuid
-             * @description Organization this record belongs to
-             */
-            readonly org: string;
-            /** Format: date-time */
-            readonly created_at: string;
-            /**
-             * Last Modified At
-             * Format: date-time
-             */
-            readonly updated_at: string;
-            /** Format: uuid */
-            readonly created_by: string | null;
-            /**
-             * Last Modified By
-             * Format: uuid
-             */
-            readonly updated_by: string | null;
-        };
-        BillListResponse: {
-            count: number;
-            /** Format: uri */
-            next: string | null;
-            /** Format: uri */
-            previous: string | null;
-            results: components["schemas"]["Bill"][];
-        };
-        BillRequest: {
-            /** Format: uuid */
-            vendor: string;
-            bill_number?: string;
-            /** Format: date */
-            bill_date: string;
-            /** Format: date */
-            due_date?: string | null;
-            currency?: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /**
-             * Total
-             * Format: decimal
-             */
-            total_amount?: string;
-            /** Format: decimal */
-            amount_paid?: string;
-            status?: components["schemas"]["BillStatusEnum"];
-            notes?: string;
-        };
-        /**
-         * @description * `UNPAID` - Unpaid
-         *     * `PARTIALLY_PAID` - Partly paid
-         *     * `PAID` - Paid
-         *     * `VOID` - Void
-         * @enum {string}
-         */
-        BillStatusEnum: "UNPAID" | "PARTIALLY_PAID" | "PAID" | "VOID";
         /**
          * @description * `GB` - United Kingdom
          *     * `AF` - Afghanistan
@@ -7360,6 +7281,25 @@ export interface components {
          * @enum {string}
          */
         BillingTypeEnum: "time_and_materials" | "fixed_fee" | "non_billable" | "retainer";
+        BillsError: {
+            error: string;
+        };
+        BillsSummary: {
+            connected: boolean;
+            /** Format: date-time */
+            last_success_at: string | null;
+            last_error: string;
+            month: string;
+            months: string[];
+            accounts: components["schemas"]["LedgerAccount"][];
+            categories: components["schemas"]["LedgerAccount"][];
+            in_cents: number;
+            cost_cents: number;
+            left_cents: number;
+            moved_cents: number;
+            by_vendor: components["schemas"]["LedgerNamedAmount"][];
+            by_category: components["schemas"]["LedgerNamedAmount"][];
+        };
         /** @enum {unknown} */
         BlankEnum: "";
         /** @description Serializer for boards */
@@ -12079,6 +12019,67 @@ export interface components {
             /** Format: email */
             user__email: string;
         };
+        LedgerAccount: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly type: string;
+            readonly subtype: string;
+            readonly currency: string;
+            readonly balance_cents: number | null;
+        };
+        LedgerNamedAmount: {
+            /** Format: uuid */
+            id: string | null;
+            name: string;
+            amount_cents: number;
+        };
+        LedgerTransaction: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date */
+            readonly date: string;
+            readonly description: string;
+            readonly kind: components["schemas"]["LedgerTransactionKindEnum"];
+            readonly amount_cents: number;
+            readonly account_name: string | null;
+            readonly category_name: string;
+            readonly vendor_name: string | null;
+        };
+        /**
+         * @description * `cost` - Cost
+         *     * `income` - Money in
+         *     * `moved` - Moved between accounts
+         *     * `other` - Other
+         * @enum {string}
+         */
+        LedgerTransactionKindEnum: "cost" | "income" | "moved" | "other";
+        /** @description Schema only: the list envelope. */
+        LedgerTransactionPage: {
+            count: number;
+            /** Format: uri */
+            next: string | null;
+            /** Format: uri */
+            previous: string | null;
+            results: components["schemas"]["LedgerTransaction"][];
+        };
+        LedgerVendor: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly email: string;
+            readonly phone: string;
+            readonly paid_cents: number;
+        };
+        /** @description Schema only: the list envelope. */
+        LedgerVendorPage: {
+            count: number;
+            /** Format: uri */
+            next: string | null;
+            /** Format: uri */
+            previous: string | null;
+            results: components["schemas"]["LedgerVendor"][];
+        };
         LogoutRequestRequest: {
             /** @description Refresh token */
             refresh: string;
@@ -13131,25 +13132,6 @@ export interface components {
             approver_role?: components["schemas"]["ApproverRoleEnum"];
             approver_ids?: string[];
             is_active?: boolean;
-        };
-        PatchedBillRequest: {
-            /** Format: uuid */
-            vendor?: string;
-            bill_number?: string;
-            /** Format: date */
-            bill_date?: string;
-            /** Format: date */
-            due_date?: string | null;
-            currency?: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /**
-             * Total
-             * Format: decimal
-             */
-            total_amount?: string;
-            /** Format: decimal */
-            amount_paid?: string;
-            status?: components["schemas"]["BillStatusEnum"];
-            notes?: string;
         };
         /** @description Serializer for boards */
         PatchedBoardRequest: {
@@ -14286,29 +14268,6 @@ export interface components {
             state?: string;
             pincode?: string;
             country?: string;
-        };
-        PatchedVendorRequest: {
-            /** Vendor Name */
-            name?: string;
-            email?: (string) | null;
-            phone?: (string) | null;
-            website?: (string) | null;
-            industry?: (components["schemas"]["IndustryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            currency?: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** Address */
-            address_line?: string | null;
-            city?: string | null;
-            state?: string | null;
-            /** Postal Code */
-            postcode?: string | null;
-            country?: (components["schemas"]["CountryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            assigned_to?: string[];
-            teams?: string[];
-            contacts?: string[];
-            tags?: string[];
-            /** Notes */
-            description?: string | null;
-            is_active?: boolean;
         };
         PatchedWebFormDetailRequest: {
             name?: string;
@@ -17169,82 +17128,6 @@ export interface components {
             roles: string[][];
             status: string[][];
         };
-        Vendor: {
-            /** Format: uuid */
-            readonly id: string;
-            /** Vendor Name */
-            name: string;
-            email: (string) | null;
-            phone: (string) | null;
-            website: (string) | null;
-            industry: (components["schemas"]["IndustryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            currency: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** Address */
-            address_line: string | null;
-            city: string | null;
-            state: string | null;
-            /** Postal Code */
-            postcode: string | null;
-            country: (components["schemas"]["CountryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            assigned_to: string[];
-            teams: string[];
-            contacts: string[];
-            tags: string[];
-            /** Notes */
-            description: string | null;
-            is_active: boolean;
-            /**
-             * Format: uuid
-             * @description Organization this record belongs to
-             */
-            readonly org: string;
-            /** Format: date-time */
-            readonly created_at: string;
-            /**
-             * Last Modified At
-             * Format: date-time
-             */
-            readonly updated_at: string;
-            /** Format: uuid */
-            readonly created_by: string | null;
-            /**
-             * Last Modified By
-             * Format: uuid
-             */
-            readonly updated_by: string | null;
-            readonly can_delete: boolean;
-        };
-        VendorListResponse: {
-            count: number;
-            /** Format: uri */
-            next: string | null;
-            /** Format: uri */
-            previous: string | null;
-            results: components["schemas"]["Vendor"][];
-        };
-        VendorRequest: {
-            /** Vendor Name */
-            name: string;
-            email?: (string) | null;
-            phone?: (string) | null;
-            website?: (string) | null;
-            industry?: (components["schemas"]["IndustryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            currency?: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** Address */
-            address_line?: string | null;
-            city?: string | null;
-            state?: string | null;
-            /** Postal Code */
-            postcode?: string | null;
-            country?: (components["schemas"]["CountryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            assigned_to?: string[];
-            teams?: string[];
-            contacts?: string[];
-            tags?: string[];
-            /** Notes */
-            description?: string | null;
-            is_active?: boolean;
-        };
         WebFormAnalyticsDay: {
             /** Format: date */
             date: string;
@@ -18780,6 +18663,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationRuleReorderResponse"];
+                };
+            };
+        };
+    };
+    bills_refresh_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillsSummary"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillsError"];
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillsError"];
+                };
+            };
+        };
+    };
+    bills_summary_retrieve: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillsSummary"];
+                };
+            };
+        };
+    };
+    bills_transactions_retrieve: {
+        parameters: {
+            query?: {
+                account?: string;
+                category?: string;
+                kind?: string;
+                limit?: number;
+                month?: string;
+                offset?: number;
+                search?: string;
+                vendor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerTransactionPage"];
+                };
+            };
+        };
+    };
+    bills_vendors_retrieve: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerVendorPage"];
                 };
             };
         };
@@ -28677,294 +28666,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamsAndUsersResponse"];
-                };
-            };
-        };
-    };
-    vendors_retrieve: {
-        parameters: {
-            query?: {
-                limit?: number;
-                offset?: number;
-                search?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VendorListResponse"];
-                };
-            };
-        };
-    };
-    vendors_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VendorRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["VendorRequest"];
-                "multipart/form-data": components["schemas"]["VendorRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Vendor"];
-                };
-            };
-        };
-    };
-    vendors_retrieve_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Vendor"];
-                };
-            };
-        };
-    };
-    vendors_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VendorRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["VendorRequest"];
-                "multipart/form-data": components["schemas"]["VendorRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Vendor"];
-                };
-            };
-        };
-    };
-    vendors_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    vendors_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedVendorRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedVendorRequest"];
-                "multipart/form-data": components["schemas"]["PatchedVendorRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Vendor"];
-                };
-            };
-        };
-    };
-    vendors_bills_retrieve: {
-        parameters: {
-            query?: {
-                limit?: number;
-                offset?: number;
-                overdue?: boolean;
-                status?: string;
-                vendor?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BillListResponse"];
-                };
-            };
-        };
-    };
-    vendors_bills_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BillRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["BillRequest"];
-                "multipart/form-data": components["schemas"]["BillRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Bill"];
-                };
-            };
-        };
-    };
-    vendors_bills_retrieve_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Bill"];
-                };
-            };
-        };
-    };
-    vendors_bills_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BillRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["BillRequest"];
-                "multipart/form-data": components["schemas"]["BillRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Bill"];
-                };
-            };
-        };
-    };
-    vendors_bills_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    vendors_bills_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedBillRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedBillRequest"];
-                "multipart/form-data": components["schemas"]["PatchedBillRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Bill"];
                 };
             };
         };

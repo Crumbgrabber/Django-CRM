@@ -36,6 +36,11 @@ ORG_SCOPED_TABLES = [
     "lead",
     "vendors",
     "vendor_bills",
+    # The read-only copy of the books, see bills/sync.py.
+    "ledger_sync",
+    "ledger_account",
+    "ledger_vendor",
+    "ledger_transaction",
     "accounts",  # Note: plural
     "contacts",  # Note: plural
     "opportunity",

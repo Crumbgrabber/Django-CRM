@@ -34,7 +34,6 @@ export const MODULE_KEYS = [
   'documents',
   'invoices',
   'timesheet',
-  'vendors',
   'bills'
 ];
 
@@ -49,7 +48,6 @@ export const DEFAULT_LABELS: Record<string, string> = {
   documents: 'Documents',
   invoices: 'Invoices',
   timesheet: 'Timesheet',
-  vendors: 'Vendors',
   bills: 'Bills'
 };
 
@@ -74,7 +72,7 @@ export const TARGET_MODULES = {
 } as Record<string, string>;
 
 /** Modules an API serves only if it lists them. */
-const NEEDS_ROW = ['projects', 'vendors', 'bills'];
+const NEEDS_ROW = ['projects', 'bills'];
 
 export function isOn(modules: ModuleRow[] | null | undefined, key: string): boolean {
   if (!Array.isArray(modules)) return true;
@@ -122,9 +120,7 @@ const ROUTES: Record<string, Requirement> = {
   '/solutions': { all: ['knowledge_base'] },
   '/settings/help-center': { all: ['knowledge_base'] },
   '/timesheet': { all: ['timesheet'] },
-  '/bills': { all: ['vendors', 'bills'] },
-  '/vendors': { all: ['vendors'] },
-  '/vendors/[id]/bills': { all: ['vendors', 'bills'] },
+  '/bills': { all: ['bills'] },
   '/invoices': { all: ['invoices'] },
   '/accounts/[id]/statement': { all: ['invoices'] },
   '/invoices/products': { anyOf: ['invoices', 'deals'] },

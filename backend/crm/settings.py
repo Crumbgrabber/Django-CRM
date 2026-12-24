@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "common",
     "accounts",
     "vendors",
+    "bills",
     "cases",
     "contacts",
     "leads",
@@ -305,6 +306,12 @@ CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://localhost:6379/
 CELERY_RESULT_BACKEND = os.environ.get(
     "CELERY_RESULT_BACKEND", "redis://localhost:6379/0"
 )
+
+# Bills: a read-only copy of one company's books in LineLedger. The key belongs
+# to that company, so only the org named here may read it.
+LINELEDGER_API_URL = os.environ.get("LINELEDGER_API_URL", "")
+LINELEDGER_API_KEY = os.environ.get("LINELEDGER_API_KEY", "")
+LINELEDGER_ORG_ID = os.environ.get("LINELEDGER_ORG_ID", "")
 
 
 LOGGING = {

@@ -20,7 +20,6 @@ from common.permissions import HasOrgContext, may_configure
 from common.serializer import TagsSerializer
 from leads.models import LeadIntake
 from macros.models import Macro
-from vendors.models import Vendor
 from webforms.models import WebForm
 
 # Models with a `tags` M2M that are not record objects, so the registry does not
@@ -35,7 +34,6 @@ NON_OBJECT_TAG_HOLDERS = (
     # A macro that adds a tag uses it; archiving the tag makes the macro skip
     # it, and a merge must move the macro onto the surviving tag.
     ("macros", "Macros", Macro),
-    ("vendors", "Vendors", Vendor),
 )
 
 

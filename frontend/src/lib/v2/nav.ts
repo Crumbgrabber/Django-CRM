@@ -9,7 +9,10 @@ import { t } from '#lib/terminology.js';
 type NavItem = { href: string; label: string; icon: string; count?: string; exact?: boolean };
 
 /** Sidebar item for each module, with the group it sits in. */
-const MODULE_ITEMS: Record<string, { group: string; item: NavItem & { termKey?: string } }> = {
+const MODULE_ITEMS: Record<
+  string,
+  { group: string; item: NavItem & { termKey?: string; admin?: boolean } }
+> = {
   deals: {
     group: 'Sell',
     item: {
@@ -40,8 +43,10 @@ const MODULE_ITEMS: Record<string, { group: string; item: NavItem & { termKey?: 
     item: { href: '/solutions', label: 'Knowledge base', icon: 'BookOpen' }
   },
   documents: { group: 'Serve', item: { href: '/documents', label: 'Documents', icon: 'FileText' } },
-  bills: { group: 'Bill', item: { href: '/bills', label: 'Bills', icon: 'Receipt' } },
-  vendors: { group: 'Bill', item: { href: '/vendors', label: 'Vendors', icon: 'Building2' } },
+  bills: {
+    group: 'Bill',
+    item: { href: '/bills', label: 'Bills', icon: 'Receipt', admin: true }
+  },
   invoices: {
     group: 'Bill',
     item: {

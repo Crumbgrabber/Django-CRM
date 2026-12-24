@@ -234,7 +234,6 @@ class TestTagsUsageAndTotals:
             "web_forms": 0,
             "lead_intakes": 0,
             "macros": 0,
-            "vendors": 0,
             "projects": 0,
         }
 
@@ -253,7 +252,6 @@ class TestTagsUsageAndTotals:
             "web_forms": 0,
             "lead_intakes": 0,
             "macros": 0,
-            "vendors": 0,
             "projects": 0,
         }
 
@@ -313,6 +311,9 @@ class TestTagsUsageAndTotals:
         }
         entries = {entry.model for entry in BUILT_IN if entry.tags_key}
         holders = {model for _, _, model in NON_OBJECT_TAG_HOLDERS}
+        # The old vendors have no page or API left; their rows wait for
+        # `retire_vendors --delete`, so their tags are not counted.
+        declared.discard(apps.get_model("vendors", "Vendor"))
         assert declared == entries | holders, (
             "these models carry a tags M2M but their usage is never counted, so "
             f"a tag used only on them reads as unused: {declared - entries - holders}"
@@ -342,7 +343,6 @@ class TestTagsUsageAndTotals:
             ("web_forms", "Web forms"),
             ("lead_intakes", "Lead webhooks"),
             ("macros", "Macros"),
-            ("vendors", "Vendors"),
         ]
         assert len(body["tags"]) == 2
         for row in body["tags"]:

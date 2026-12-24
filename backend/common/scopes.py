@@ -66,6 +66,7 @@ API_RESOURCES = frozenset(
         # parent record's own read predicate.
         "attachments",
         "auth",
+        "bills",
         "boards",
         "business-hours",
         "cases",
@@ -104,7 +105,6 @@ API_RESOURCES = frozenset(
         "tags",
         "tasks",
         "teams",
-        "vendors",
         "time-entries",
         "user",
         "users",

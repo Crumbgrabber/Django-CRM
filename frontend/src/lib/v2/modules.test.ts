@@ -31,7 +31,7 @@ describe('module logic', () => {
     expect(isOn([row('leads', { available: false })], 'leads')).toBe(false);
     expect(isOn(null, 'leads')).toBe(true);
     expect(isOn([row('deals')], 'leads')).toBe(true);
-    expect(MODULE_KEYS).toHaveLength(12);
+    expect(MODULE_KEYS).toHaveLength(11);
   });
 
   it('reads Projects as off on an API whose list does not carry it', () => {
@@ -162,30 +162,12 @@ describe('module logic', () => {
   });
 });
 
-it('gates vendor pages with Vendors and bill pages with Vendors and Bills', () => {
-  for (const path of [
-    '/(app)/vendors',
-    '/(app)/vendors/new',
-    '/(app)/vendors/[id]',
-    '/(app)/vendors/[id]/edit'
-  ]) {
-    expect(requirementFor(path)).toEqual({ all: ['vendors'] });
-    expect(refusalFor(path, [row('vendors', { available: false })])).toMatchObject({
-      key: 'vendors'
-    });
-    expect(refusalFor(path, [row('vendors'), row('bills', { available: false })])).toBeNull();
-  }
-  for (const path of [
-    '/(app)/bills',
-    '/(app)/vendors/[id]/bills/new',
-    '/(app)/vendors/[id]/bills/[billId]'
-  ]) {
-    expect(requirementFor(path)).toEqual({ all: ['vendors', 'bills'] });
-    expect(refusalFor(path, [row('vendors'), row('bills', { available: false })])).toMatchObject({
-      key: 'bills'
-    });
-    expect(refusalFor(path, [row('vendors'), row('bills')])).toBeNull();
-  }
-  // An API that predates the two modules sends no rows: both read as off.
-  expect(refusalFor('/(app)/vendors', [row('invoices')])).toMatchObject({ key: 'vendors' });
+it('gates the Bills page with Bills', () => {
+  expect(requirementFor('/(app)/bills')).toEqual({ all: ['bills'] });
+  expect(refusalFor('/(app)/bills', [row('bills', { available: false })])).toMatchObject({
+    key: 'bills'
+  });
+  expect(refusalFor('/(app)/bills', [row('bills')])).toBeNull();
+  // An API that sends no row for it reads as off.
+  expect(refusalFor('/(app)/bills', [row('invoices')])).toMatchObject({ key: 'bills' });
 });
