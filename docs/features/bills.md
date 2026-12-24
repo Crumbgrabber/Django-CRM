@@ -50,8 +50,10 @@ Not followed, so the cost does not appear:
 
 - Money paid into an asset account first, such as a prepayment or stock, and expensed later.
 - A bill settled against an equity account, such as one the owner paid and did not take back.
+- Money received into a liability account, such as a deposit or retainer, and recorded as income
+  later: the income does not appear.
 - A payment of something owed with nothing recorded behind it, such as a balance from before the
-  books start. The page says how many there are; they show as Other.
+  books start. The page says how many there are, except sales tax and loans; they show as Other.
 
 A Refresh waits when LineLedger's limit of 60 requests a minute is reached, for up to three minutes.
 If payroll entries are hidden from the key's creator, the page says how many are missing from Costs.

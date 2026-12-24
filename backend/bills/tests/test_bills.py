@@ -450,6 +450,59 @@ def test_a_payment_nothing_explains_is_flagged(connected, admin_client):
 
 
 @pytest.mark.django_db
+def test_an_old_balance_does_not_take_later_wages(connected, admin_client):
+    books = books_of(
+        journal(1, "2026-10-05", (NET_PAY, 70), (CHECKING, -70)),
+        journal(2, "2026-10-31", (HOSTING, 100), (NET_PAY, -100)),
+        journal(3, "2026-11-05", (NET_PAY, 100), (CHECKING, -100)),
+        journal(4, "2026-11-30", (HOSTING, 200), (NET_PAY, -200)),
+        journal(5, "2026-12-05", (NET_PAY, 200), (CHECKING, -200)),
+    )
+    assert totals(admin_client, books, "2026-10") == (0, 0, 0)
+    assert totals(admin_client, books, "2026-11") == (0, 100, 0)
+    assert totals(admin_client, books, "2026-12") == (0, 200, 0)
+    assert press_refresh(admin_client, books).json()["unfollowed_payments"] == 1
+
+
+@pytest.mark.django_db
+def test_a_voided_receipt_reserves_nothing(connected, admin_client):
+    books = books_of(
+        INVOICE_100,
+        received(),
+        invoices=[{"id": 90, "journal_entry_id": 2, "total_cents": 10_000}],
+        receipts=[
+            {
+                "status": "void",
+                "journal_entry_id": 99,
+                "applications": [{"invoice_id": 90, "amount_cents": 10_000}],
+            }
+        ],
+    )
+    assert totals(admin_client, books, "2026-11") == (10_000, 0, 0)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("on_record", [6_000, 0])
+def test_a_partly_known_moved_debt_flags_the_rest(connected, admin_client, on_record):
+    accrual = (
+        [journal(1, "2026-10-02", (HOSTING, on_record), (REIMBURSE, -on_record))]
+        if on_record
+        else []
+    )
+    books = books_of(
+        *accrual,
+        journal(2, "2026-10-09", (REIMBURSE, 10_000), (NET_PAY, -10_000)),
+        journal(3, "2026-11-02", (NET_PAY, 10_000), (CHECKING, -10_000)),
+    )
+    assert totals(admin_client, books, "2026-11") == (0, on_record, 0)
+    data = press_refresh(admin_client, books).json()
+    assert data["unfollowed_payments"] == 1
+    listed = admin_client.get(TRANSACTIONS, {"month": "2026-11"}).json()
+    other = [r for r in listed["results"] if r["kind"] == "other"]
+    assert sum(r["amount_cents"] for r in other) == 10_000 - on_record
+
+
+@pytest.mark.django_db
 def test_members_are_refused(connected, user_client):
     for url in (SUMMARY, TRANSACTIONS, VENDORS):
         assert user_client.get(url).status_code == 403

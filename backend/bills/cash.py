@@ -11,7 +11,7 @@ Payments follow the bill or invoice LineLedger applied them to. Anything else is
 matched per account and contact: the same amount first, then the oldest.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
 
@@ -44,6 +44,7 @@ class Part:
     line: dict
     entry: dict
     value: Fraction
+    unknown: bool = False  # paid out, with no record of what it was for
 
 
 @dataclass
@@ -64,7 +65,7 @@ class Item:
         """Use ``amount`` without paying it; return what it was for."""
         self.used += amount
         share = Fraction(amount, abs(self.total))
-        return [Part(p.line, p.entry, p.value * share) for p in self.parts if amount]
+        return [replace(p, value=p.value * share) for p in self.parts if amount]
 
 
 @dataclass
@@ -92,6 +93,7 @@ class _Book:
         self.items: list[Item] = []
         self.waiting: list[Payment] = []
         self.rows: dict[tuple, dict] = {}
+        self.unfollowed: set[tuple] = set()  # (payment entry id, line id)
 
     def subtype(self, line) -> str:
         return self.accounts[line["account_id"]][1]
@@ -165,6 +167,8 @@ class _Book:
         payment.left -= amount
         entry = payment.entry
         for part in item.parts:
+            if part.unknown:
+                self.unfollowed.add((entry["id"], payment.line["id"]))
             whole = part.value / abs(item.total)
             self.add_line(
                 entry,
@@ -195,6 +199,10 @@ class _Book:
         for payment in self.waiting:
             self.pay_applied(item, payment)
         for payment in self.waiting:
+            # Only a bill or invoice is paid ahead. Elsewhere an unexplained
+            # payment is for an old balance, not for what is owed next.
+            if self.subtype(payment.line) not in CONTROL_SUBTYPES:
+                continue
             if self.key(payment.line) != item.key:
                 continue
             if (item.total < 0) != (_net(payment.line) > 0):
@@ -314,6 +322,10 @@ class _Book:
             amount = min(self.free(item), wanted)
             wanted -= amount
             parts.extend(item.take(amount))
+        if wanted:  # more was moved than is on record
+            unknown = debit and self.subtype(line) in WARN_SUBTYPES
+            value = Fraction(wanted if debit else -wanted)
+            parts.append(Part(line, entry, value, unknown))
         return parts
 
     def owed_entry(self, entry, owed):
@@ -323,6 +335,9 @@ class _Book:
             new = [ln for ln in owed if _net(ln) * content_net < 0]
         else:  # one debt turned into another
             new = [ln for ln in owed if not self.matches(self.key(ln), _net(ln) > 0)]
+            if not content and len(new) == len(owed):
+                # Nothing on record: the debited side is still what moved.
+                new = [ln for ln in owed if _net(ln) < 0]
         parts = [Part(ln, entry, Fraction(_net(ln))) for ln in content]
         for line in owed:
             if line not in new:
@@ -331,7 +346,7 @@ class _Book:
         for line in new:
             if _net(line):
                 share = Fraction(abs(_net(line)), total)
-                shared = [Part(p.line, p.entry, p.value * share) for p in parts]
+                shared = [replace(p, value=p.value * share) for p in parts]
                 self.open(Item(entry, self.key(line), _net(line), shared))
 
     def read(self, entry):
@@ -351,7 +366,6 @@ class _Book:
 
     def close(self) -> int:
         """Show money that matched nothing; return how much of it to warn of."""
-        unfollowed = 0
         for payment in self.waiting:
             if not payment.left:
                 continue
@@ -367,8 +381,8 @@ class _Book:
                 self.vendor_of(line, entry),
             )
             if sign > 0 and self.subtype(line) in WARN_SUBTYPES:
-                unfollowed += 1
-        return unfollowed
+                self.unfollowed.add((entry["id"], line["id"]))
+        return len(self.unfollowed)
 
 
 def transaction_rows(

@@ -149,6 +149,9 @@ def _applied(books: dict) -> dict:
     ):
         totals = {d["id"]: d for d in books[documents]}
         for payment in books[payments]:
+            # A voided payment keeps its applications; they paid nothing.
+            if payment.get("status") == "void":
+                continue
             for application in payment["applications"]:
                 doc = totals.get(application[key])
                 if doc and doc["journal_entry_id"] and doc["total_cents"] > 0:
