@@ -80,6 +80,8 @@ BOOKS = {
     ],
     "bills": [],
     "bill_payments": [],
+    "invoices": [],
+    "receipts": [],
 }
 
 
@@ -277,7 +279,7 @@ def empty_page():
 
 def test_a_rate_limit_is_waited_out(settings):
     settings.LINELEDGER_API_URL = "http://ledger.test"
-    replies = [answer(429, **{"Retry-After": "7"})] + [empty_page() for _ in range(5)]
+    replies = [answer(429, **{"Retry-After": "7"})] + [empty_page() for _ in range(7)]
     with patch("requests.Session.get", side_effect=replies):
         with patch("bills.sync.time.sleep") as sleep:
             assert sync.fetch_books()["entries"] == []
@@ -299,6 +301,152 @@ def test_hidden_payroll_entries_are_counted(connected, admin_client):
     books["entries"][0]["lines"] = []
     data = press_refresh(admin_client, books).json()
     assert data["hidden_entries"] == 1
+
+
+NET_PAY, DEDUCTIONS, REIMBURSE, TAX = range(13, 17)
+OWED_ACCOUNTS += [
+    account(NET_PAY, "Net pay clearing", "liability", "current_liability"),
+    account(DEDUCTIONS, "Deductions payable", "liability", "current_liability"),
+    account(REIMBURSE, "Reimbursements payable", "liability", "current_liability"),
+    account(TAX, "Sales tax", "liability", "tax_payable"),
+]
+
+
+def paid_bill(day="2026-11-04", pk=4, cents=10_000):
+    return journal(pk, day, (PAYABLE, cents), (CHECKING, -cents))
+
+
+def received(day="2026-11-09", pk=5, cents=10_000):
+    return journal(pk, day, (CHECKING, cents), (RECEIVABLE, -cents))
+
+
+BILL_100 = journal(1, "2026-10-02", (HOSTING, 10_000), (PAYABLE, -10_000))
+INVOICE_100 = journal(2, "2026-10-03", (RECEIVABLE, 10_000), (SALES, -10_000))
+VENDOR_CREDIT = journal(6, "2026-12-02", (PAYABLE, 10_000), (HOSTING, -10_000))
+CREDIT_MEMO = journal(7, "2026-12-03", (SALES, 10_000), (RECEIVABLE, -10_000))
+REFUND = journal(8, "2026-12-04", (RECEIVABLE, 10_000), (CHECKING, -10_000))
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "entries,november,december",
+    [
+        # A later credit leaves the money that already moved.
+        ((BILL_100, paid_bill(), VENDOR_CREDIT), (0, 10_000, 0), (0, 0, 0)),
+        ((INVOICE_100, received(), CREDIT_MEMO), (10_000, 0, 0), (0, 0, 0)),
+        (
+            (INVOICE_100, received(), CREDIT_MEMO, REFUND),
+            (10_000, 0, 0),
+            (-10_000, 0, 0),
+        ),
+        # A credit before payment leaves only the remainder to pay.
+        (
+            (
+                BILL_100,
+                journal(3, "2026-10-20", (PAYABLE, 4_000), (HOSTING, -4_000)),
+                paid_bill(cents=6_000),
+            ),
+            (0, 6_000, 0),
+            (0, 0, 0),
+        ),
+    ],
+)
+def test_credits(connected, admin_client, entries, november, december):
+    books = books_of(*entries)
+    assert totals(admin_client, books, "2026-11") == november
+    assert totals(admin_client, books, "2026-12") == december
+
+
+@pytest.mark.django_db
+def test_wages_count_as_net_pay_and_deductions_are_paid(connected, admin_client):
+    books = books_of(
+        journal(
+            1,
+            "2026-10-30",
+            (HOSTING, 100_000),
+            (NET_PAY, -70_000),
+            (DEDUCTIONS, -30_000),
+        ),
+        journal(2, "2026-11-02", (NET_PAY, 70_000), (CHECKING, -70_000)),
+        journal(3, "2026-12-15", (DEDUCTIONS, 30_000), (CHECKING, -30_000)),
+    )
+    assert totals(admin_client, books, "2026-10") == (0, 0, 0)
+    assert totals(admin_client, books, "2026-11") == (0, 70_000, 0)
+    assert totals(admin_client, books, "2026-12") == (0, 30_000, 0)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("recorded_as_bill_payment", [False, True])
+def test_a_bill_moved_to_reimbursements_counts_when_repaid(
+    connected, admin_client, recorded_as_bill_payment
+):
+    extra = {}
+    if recorded_as_bill_payment:
+        extra = {
+            "bills": [{"id": 70, "journal_entry_id": 1, "total_cents": 10_000}],
+            "bill_payments": [
+                {
+                    "journal_entry_id": 2,
+                    "applications": [{"bill_id": 70, "amount_cents": 10_000}],
+                }
+            ],
+        }
+    books = books_of(
+        BILL_100,
+        journal(2, "2026-10-09", (PAYABLE, 10_000), (REIMBURSE, -10_000)),
+        journal(3, "2026-11-02", (REIMBURSE, 10_000), (CHECKING, -10_000)),
+        **extra,
+    )
+    assert totals(admin_client, books, "2026-10") == (0, 0, 0)
+    assert totals(admin_client, books, "2026-11") == (0, 10_000, 0)
+
+
+@pytest.mark.django_db
+def test_a_part_paid_entry_counts_the_paid_part(connected, admin_client):
+    books = books_of(
+        journal(
+            1,
+            "2026-10-05",
+            (HOSTING, 10_000),
+            (CHECKING, -4_000),
+            (PAYABLE, -6_000),
+        ),
+        paid_bill(cents=6_000),
+    )
+    assert totals(admin_client, books, "2026-10") == (0, 4_000, 0)
+    assert totals(admin_client, books, "2026-11") == (0, 6_000, 0)
+
+
+@pytest.mark.django_db
+def test_a_receipt_follows_its_application(connected, admin_client):
+    # Two invoices of one amount: LineLedger says the newer one was paid.
+    taxed = journal(
+        3, "2026-10-04", (RECEIVABLE, 10_000), (SALES, -9_000), (TAX, -1_000)
+    )
+    books = books_of(
+        INVOICE_100,
+        taxed,
+        received(),
+        invoices=[{"id": 90, "journal_entry_id": 3, "total_cents": 10_000}],
+        receipts=[
+            {
+                "journal_entry_id": 5,
+                "applications": [{"invoice_id": 90, "amount_cents": 10_000}],
+            }
+        ],
+    )
+    assert totals(admin_client, books, "2026-11") == (9_000, 0, 0)
+
+
+@pytest.mark.django_db
+def test_a_payment_nothing_explains_is_flagged(connected, admin_client):
+    books = books_of(
+        journal(1, "2026-11-02", (NET_PAY, 500), (CHECKING, -500)),
+        journal(2, "2026-11-03", (TAX, 300), (CHECKING, -300)),
+    )
+    data = press_refresh(admin_client, books).json()
+    assert data["unfollowed_payments"] == 1
+    assert data["cost_cents"] == 0
 
 
 @pytest.mark.django_db

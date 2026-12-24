@@ -7290,6 +7290,7 @@ export interface components {
             last_success_at: string | null;
             last_error: string;
             hidden_entries: number;
+            unfollowed_payments: number;
             month: string;
             months: string[];
             accounts: components["schemas"]["LedgerAccount"][];

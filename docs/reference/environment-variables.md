@@ -132,7 +132,7 @@ Pooling uses psycopg 3's `psycopg_pool` through Django's PostgreSQL backend. It 
 | Variable | Default | Required | Description |
 |---|---|---|---|
 | `LINELEDGER_API_URL` | empty | For Bills | Base URL of your LineLedger, as the backend reaches it. |
-| `LINELEDGER_API_KEY` | empty | For Bills | A read-only LineLedger API key. Make one with only the accounting and purchases read scopes. Keep it out of git. |
+| `LINELEDGER_API_KEY` | empty | For Bills | A read-only LineLedger API key. Make one with only the accounting, purchases and sales read scopes. Keep it out of git. |
 | `LINELEDGER_ORG_ID` | empty | For Bills | The UUID of the one organization that may read those books. |
 
 ### Imports

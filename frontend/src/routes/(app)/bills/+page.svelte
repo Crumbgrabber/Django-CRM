@@ -87,6 +87,14 @@
       </p>
     {/if}
 
+    {#if summary.unfollowed_payments}
+      <p class="problem" role="alert">
+        Costs may be incomplete: {summary.unfollowed_payments}
+        {summary.unfollowed_payments === 1 ? 'payment' : 'payments'} of something owed had no bill or
+        pay run behind {summary.unfollowed_payments === 1 ? 'it' : 'them'}. See Type: Other.
+      </p>
+    {/if}
+
     {#if summary.accounts.length}
       <h2>Balances</h2>
       <div class="v2-stats">

@@ -92,6 +92,7 @@ def _summary(org, month) -> dict:
         "last_success_at": state and state.last_success_at,
         "last_error": state.last_error if state else "",
         "hidden_entries": state.hidden_entries if state else 0,
+        "unfollowed_payments": state.unfollowed_payments if state else 0,
         "month": chosen,
         "months": months,
         "accounts": accounts.filter(

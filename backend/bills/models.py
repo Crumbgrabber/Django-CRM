@@ -12,6 +12,7 @@ class LedgerSync(BaseOrgModel):
     last_attempt_at = models.DateTimeField(blank=True, null=True)
     last_error = models.CharField(max_length=255, blank=True)
     hidden_entries = models.PositiveIntegerField(default=0)
+    unfollowed_payments = models.PositiveIntegerField(default=0)
 
     class Meta:
         db_table = "ledger_sync"

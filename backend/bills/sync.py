@@ -118,6 +118,8 @@ def fetch_books() -> dict:
             "entries": "journal-entries",
             "bills": "bills",
             "bill_payments": "bill-payments",
+            "invoices": "invoices",
+            "receipts": "receipts",
         }
         return {
             name: _fetch_all(session, path, waited) for name, path in resources.items()
@@ -138,17 +140,22 @@ def _live_entries(entries: list[dict]) -> list[dict]:
 
 
 def _applied(books: dict) -> dict:
-    """Bill payment entry id to the (bill entry id, fraction of the bill) paid."""
-    bills = {b["id"]: b for b in books["bills"]}
+    """Payment or receipt entry id to the (document entry id, fraction of the
+    document) it paid."""
     applied: dict[int, list] = {}
-    for payment in books["bill_payments"]:
-        for application in payment["applications"]:
-            bill = bills.get(application["bill_id"])
-            if bill and bill["journal_entry_id"] and bill["total_cents"] > 0:
-                share = Fraction(application["amount_cents"], bill["total_cents"])
-                applied.setdefault(payment["journal_entry_id"], []).append(
-                    (bill["journal_entry_id"], share)
-                )
+    for payments, documents, key in (
+        ("bill_payments", "bills", "bill_id"),
+        ("receipts", "invoices", "invoice_id"),
+    ):
+        totals = {d["id"]: d for d in books[documents]}
+        for payment in books[payments]:
+            for application in payment["applications"]:
+                doc = totals.get(application[key])
+                if doc and doc["journal_entry_id"] and doc["total_cents"] > 0:
+                    share = Fraction(application["amount_cents"], doc["total_cents"])
+                    applied.setdefault(payment["journal_entry_id"], []).append(
+                        (doc["journal_entry_id"], share)
+                    )
     return applied
 
 
@@ -191,15 +198,15 @@ def _parse(books: dict):
     }
     kinds = {key: (a["type"], a["subtype"]) for key, a in accounts.items()}
     live = _live_entries(books["entries"])
-    rows = transaction_rows(live, kinds, set(vendors), _applied(books))
+    rows, unfollowed = transaction_rows(live, kinds, set(vendors), _applied(books))
     for row in rows:
         row["description"] = _mask(row["description"])[:500]
     # Payroll the key's creator may not see arrives with totals and no lines.
     hidden = sum(1 for e in live if not e["lines"])
-    return accounts, vendors, rows, hidden
+    return accounts, vendors, rows, {"hidden": hidden, "unfollowed": unfollowed}
 
 
-def _store(org, accounts: dict, vendors: dict, rows: list[dict], hidden: int) -> None:
+def _store(org, accounts: dict, vendors: dict, rows: list[dict], gaps: dict) -> None:
     with transaction.atomic():
         state = LedgerSync.objects.select_for_update().get(org=org)
         LedgerTransaction.objects.filter(org=org).delete()
@@ -219,7 +226,8 @@ def _store(org, accounts: dict, vendors: dict, rows: list[dict], hidden: int) ->
         )
         state.last_success_at = state.last_attempt_at
         state.last_error = ""
-        state.hidden_entries = hidden
+        state.hidden_entries = gaps["hidden"]
+        state.unfollowed_payments = gaps["unfollowed"]
         state.save()
 
 
