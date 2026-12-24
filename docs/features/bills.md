@@ -24,14 +24,27 @@ reversed them, are left out.
 
 ## Counting rules
 
+Money counts when it moves. An unpaid bill, an unpaid invoice and depreciation count nothing.
+
 | What happened | Counted as |
 |---|---|
-| A line in an income account | Money in |
-| A line in an expense account | Cost |
+| Money received in an income category | Money in |
+| Money paid in an expense category | Cost |
+| A bill paid, or an invoice payment received | Cost or money in, under the document's categories, on the payment date |
 | Money between bank and card accounts only, such as a card payment or a transfer | Moved, never a cost |
-| Anything else, such as an owner's draw | Other, never a cost |
+| Anything else, such as an owner's draw, sales tax or a prepayment with no bill yet | Other, never a cost |
+| A journal that only re-sorts income, expense or equity categories | Moves the amount between them |
 
 A purchase entered on a credit card is a cost. Paying the card off is not.
+
+A bill payment follows the bill LineLedger applied it to. A customer payment, or a payment entered as
+a plain journal, is matched to the same contact's open document: the same amount first, then the
+oldest. The totals are right either way; the category split can differ from LineLedger's when one
+payment could belong to several documents. Accruals kept in a liability account other than payable
+are not followed.
+
+A Refresh waits when LineLedger's limit of 60 requests a minute is reached, for up to three minutes.
+If payroll entries are hidden from the key's creator, the page says how many are missing from Costs.
 
 ## API
 
@@ -47,9 +60,25 @@ Amounts are integer cents.
 ## Upgrading from the old Vendors and Bills
 
 Version 2.0.0 removes the `/api/vendors/` routes and pages. Their rows stay in the database until you
-export and delete them by hand:
+export and delete them by hand.
+
+The export is written inside the backend container, which is replaced on the next deploy. Copy it to
+the server and check it **before** you delete anything. On the live server, from `/srv/yada-live`:
 
 ```bash
-python manage.py retire_vendors --out /path/outside/backups/old-vendors.json
-python manage.py retire_vendors --out /path/outside/backups/old-vendors-2.json --delete
+dc="docker compose -p yada-live --env-file .env.live -f deploy/docker-compose.prod.yml"
+keep=/srv/yada-retired && mkdir -p -m 700 $keep   # outside /srv/backups, which rotates
+
+# 1. Export only, then copy it out of the container.
+$dc exec backend python manage.py retire_vendors --out /tmp/old-vendors.json
+$dc cp backend:/tmp/old-vendors.json $keep/old-vendors.json
+chmod 600 $keep/old-vendors.json
+
+# 2. Check the copy. The counts must match what step 1 printed.
+python3 -c 'import json,sys; [print(o["org"]["id"], len(o["vendors"]), "vendors", len(o["bills"]), "bills") for o in json.load(open(sys.argv[1]))]' $keep/old-vendors.json
+
+# 3. Only then delete, and copy out the file written at the moment of deletion too.
+$dc exec backend python manage.py retire_vendors --out /tmp/old-vendors-deleted.json --delete
+$dc cp backend:/tmp/old-vendors-deleted.json $keep/old-vendors-deleted.json
+chmod 600 $keep/old-vendors-deleted.json
 ```

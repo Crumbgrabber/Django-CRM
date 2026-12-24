@@ -7289,6 +7289,7 @@ export interface components {
             /** Format: date-time */
             last_success_at: string | null;
             last_error: string;
+            hidden_entries: number;
             month: string;
             months: string[];
             accounts: components["schemas"]["LedgerAccount"][];

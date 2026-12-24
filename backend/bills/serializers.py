@@ -22,6 +22,7 @@ class BillsSummarySerializer(serializers.Serializer):
     connected = serializers.BooleanField()
     last_success_at = serializers.DateTimeField(allow_null=True)
     last_error = serializers.CharField(allow_blank=True)
+    hidden_entries = serializers.IntegerField()
     month = serializers.CharField()
     months = serializers.ListField(child=serializers.CharField())
     accounts = LedgerAccountSerializer(many=True)

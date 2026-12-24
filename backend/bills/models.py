@@ -11,6 +11,7 @@ class LedgerSync(BaseOrgModel):
     last_success_at = models.DateTimeField(blank=True, null=True)
     last_attempt_at = models.DateTimeField(blank=True, null=True)
     last_error = models.CharField(max_length=255, blank=True)
+    hidden_entries = models.PositiveIntegerField(default=0)
 
     class Meta:
         db_table = "ledger_sync"
@@ -58,7 +59,10 @@ class LedgerVendor(BaseOrgModel):
 
 
 class LedgerTransaction(BaseOrgModel):
-    """One categorised line of a posted journal entry, or one transfer.
+    """Money that moved: one categorised amount, or one transfer.
+
+    ``entry_id`` is the entry that moved it; for a paid bill or invoice
+    ``line_id`` is the document's line.
 
     ``amount_cents`` is positive for money spent (``cost``), received
     (``income``) or moved (``moved``). For ``other`` it is positive when the
@@ -109,6 +113,7 @@ class LedgerTransaction(BaseOrgModel):
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=["org", "line_id"], name="unique_ledger_line_per_org"
+                fields=["org", "entry_id", "line_id"],
+                name="unique_ledger_entry_line_per_org",
             )
         ]

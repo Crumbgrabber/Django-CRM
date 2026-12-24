@@ -80,6 +80,12 @@
     {#if !summary.connected}
       <p>LineLedger is not connected for this organization.</p>
     {/if}
+    {#if summary.hidden_entries}
+      <p class="problem" role="alert">
+        Costs are incomplete: LineLedger hid the details of {summary.hidden_entries} payroll
+        {summary.hidden_entries === 1 ? 'entry' : 'entries'} from this key.
+      </p>
+    {/if}
 
     {#if summary.accounts.length}
       <h2>Balances</h2>

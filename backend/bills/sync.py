@@ -6,13 +6,15 @@ one transaction, so a failed Refresh keeps the last good copy.
 
 import logging
 import re
-from datetime import date
+import time
+from fractions import Fraction
 
 import requests
 from django.conf import settings
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
+from bills.cash import transaction_rows
 from bills.models import LedgerAccount, LedgerSync, LedgerTransaction, LedgerVendor
 
 logger = logging.getLogger(__name__)
@@ -20,9 +22,9 @@ logger = logging.getLogger(__name__)
 PAGE_SIZE = 100
 MAX_PAGES = 500
 TIMEOUT_SECONDS = 20
-MONEY_SUBTYPES = frozenset({"bank", "credit_card", "undeposited_funds"})
-COST_TYPES = frozenset({"expense"})
-INCOME_TYPES = frozenset({"income"})
+# LineLedger allows a key 60 requests a minute. A Refresh waits out the limit,
+# for at most this long in total.
+MAX_WAIT_SECONDS = 180
 
 # Account and card numbers are not imported: any run of four or more digits.
 _LONG_NUMBER = re.compile(r"\d{4,}")
@@ -56,30 +58,38 @@ def _account_name(name) -> str:
     return RENAMED_ACCOUNTS.get(name.lower(), name)
 
 
-def _fetch_all(session, resource: str) -> list[dict]:
-    url = f"{settings.LINELEDGER_API_URL.rstrip('/')}/api/v1/{resource}"
-    rows: list[dict] = []
-    for page in range(1, MAX_PAGES + 1):
+def _get(session, url: str, params: dict, waited: list):
+    """One response, waiting when LineLedger says to slow down. ``waited``
+    holds the seconds this Refresh has waited so far."""
+    while True:
         try:
             response = session.get(
-                url,
-                params={
-                    "page": page,
-                    "per_page": PAGE_SIZE,
-                    "sort": "id",
-                    "direction": "asc",
-                },
-                timeout=TIMEOUT_SECONDS,
-                allow_redirects=False,
+                url, params=params, timeout=TIMEOUT_SECONDS, allow_redirects=False
             )
         except requests.RequestException as exc:
             raise SyncError("Could not reach LineLedger.") from exc
+        if response.status_code != 429:
+            return response
+        try:
+            delay = max(int(response.headers.get("Retry-After", "")), 1)
+        except ValueError:
+            delay = 60
+        if waited[0] + delay > MAX_WAIT_SECONDS:
+            raise SyncError("LineLedger is rate limiting. Try again in a minute.")
+        time.sleep(delay)
+        waited[0] += delay
+
+
+def _fetch_all(session, resource: str, waited: list) -> list[dict]:
+    url = f"{settings.LINELEDGER_API_URL.rstrip('/')}/api/v1/{resource}"
+    rows: list[dict] = []
+    for page in range(1, MAX_PAGES + 1):
+        params = {"page": page, "per_page": PAGE_SIZE, "sort": "id"}
+        response = _get(session, url, {**params, "direction": "asc"}, waited)
         if response.status_code == 401:
             raise SyncError("LineLedger refused the API key.")
         if response.status_code == 403:
             raise SyncError(f"The API key may not read {resource} in LineLedger.")
-        if response.status_code == 429:
-            raise SyncError("LineLedger is rate limiting. Try again in a minute.")
         if response.status_code != 200:
             raise SyncError(f"LineLedger answered {response.status_code}.")
         body = response.json()
@@ -101,10 +111,16 @@ def fetch_books() -> dict:
                 "Accept": "application/json",
             }
         )
+        waited = [0]
+        resources = {
+            "accounts": "accounts",
+            "vendors": "vendors",
+            "entries": "journal-entries",
+            "bills": "bills",
+            "bill_payments": "bill-payments",
+        }
         return {
-            "accounts": _fetch_all(session, "accounts"),
-            "vendors": _fetch_all(session, "vendors"),
-            "entries": _fetch_all(session, "journal-entries"),
+            name: _fetch_all(session, path, waited) for name, path in resources.items()
         }
 
 
@@ -121,56 +137,19 @@ def _live_entries(entries: list[dict]) -> list[dict]:
     ]
 
 
-def transaction_rows(entry: dict, accounts: dict, vendor_ids: set) -> list[dict]:
-    """The rows one journal entry contributes, keyed by external ids."""
-    lines = entry["lines"]
-    if not lines:
-        return []
-    money = [ln for ln in lines if accounts[ln["account_id"]][1] in MONEY_SUBTYPES]
-    others = [ln for ln in lines if ln not in money]
-    entry_vendor = next(
-        (ln["contact_id"] for ln in lines if ln["contact_id"] in vendor_ids), None
-    )
-
-    def row(line, kind, amount, account_id):
-        vendor = line["contact_id"]
-        return {
-            "entry_id": entry["id"],
-            "line_id": line["id"],
-            "date": date.fromisoformat(entry["entry_date"]),
-            "description": _mask(line["memo"] or entry["memo"])[:500],
-            "kind": kind,
-            "amount_cents": amount,
-            "account": account_id,
-            "category": line["account_id"],
-            "vendor": vendor if vendor in vendor_ids else entry_vendor,
-        }
-
-    if not others:
-        source = next((ln for ln in money if ln["credit_cents"]), None)
-        return [
-            row(
-                line,
-                LedgerTransaction.KIND_MOVED,
-                line["debit_cents"],
-                source and source["account_id"],
-            )
-            for line in money
-            if line["debit_cents"]
-        ]
-
-    paid_from = money[0]["account_id"] if money else None
-    rows = []
-    for line in others:
-        account_type = accounts[line["account_id"]][0]
-        debit = line["debit_cents"] - line["credit_cents"]
-        if account_type in COST_TYPES:
-            rows.append(row(line, LedgerTransaction.KIND_COST, debit, paid_from))
-        elif account_type in INCOME_TYPES:
-            rows.append(row(line, LedgerTransaction.KIND_INCOME, -debit, paid_from))
-        else:
-            rows.append(row(line, LedgerTransaction.KIND_OTHER, debit, paid_from))
-    return rows
+def _applied(books: dict) -> dict:
+    """Bill payment entry id to the (bill entry id, fraction of the bill) paid."""
+    bills = {b["id"]: b for b in books["bills"]}
+    applied: dict[int, list] = {}
+    for payment in books["bill_payments"]:
+        for application in payment["applications"]:
+            bill = bills.get(application["bill_id"])
+            if bill and bill["journal_entry_id"] and bill["total_cents"] > 0:
+                share = Fraction(application["amount_cents"], bill["total_cents"])
+                applied.setdefault(payment["journal_entry_id"], []).append(
+                    (bill["journal_entry_id"], share)
+                )
+    return applied
 
 
 def _upsert(model, org, incoming: dict[int, dict]) -> dict:
@@ -211,15 +190,16 @@ def _parse(books: dict):
         for v in books["vendors"]
     }
     kinds = {key: (a["type"], a["subtype"]) for key, a in accounts.items()}
-    rows = [
-        row
-        for entry in _live_entries(books["entries"])
-        for row in transaction_rows(entry, kinds, set(vendors))
-    ]
-    return accounts, vendors, rows
+    live = _live_entries(books["entries"])
+    rows = transaction_rows(live, kinds, set(vendors), _applied(books))
+    for row in rows:
+        row["description"] = _mask(row["description"])[:500]
+    # Payroll the key's creator may not see arrives with totals and no lines.
+    hidden = sum(1 for e in live if not e["lines"])
+    return accounts, vendors, rows, hidden
 
 
-def _store(org, accounts: dict, vendors: dict, rows: list[dict]) -> None:
+def _store(org, accounts: dict, vendors: dict, rows: list[dict], hidden: int) -> None:
     with transaction.atomic():
         state = LedgerSync.objects.select_for_update().get(org=org)
         LedgerTransaction.objects.filter(org=org).delete()
@@ -239,6 +219,7 @@ def _store(org, accounts: dict, vendors: dict, rows: list[dict]) -> None:
         )
         state.last_success_at = state.last_attempt_at
         state.last_error = ""
+        state.hidden_entries = hidden
         state.save()
 
 
@@ -254,9 +235,13 @@ def refresh(org) -> None:
     except SyncError as exc:
         LedgerSync.objects.filter(org=org).update(last_error=str(exc)[:255])
         raise
-    except (KeyError, TypeError, ValueError) as exc:
+    except (KeyError, TypeError, ValueError, DatabaseError) as exc:
         # Type name only: the message could quote a line from the books.
         logger.error("LineLedger refresh failed: %s", type(exc).__name__)
-        message = "LineLedger sent something unexpected."
+        message = (
+            "The books could not be saved."
+            if isinstance(exc, DatabaseError)
+            else "LineLedger sent something unexpected."
+        )
         LedgerSync.objects.filter(org=org).update(last_error=message)
         raise SyncError(message) from None

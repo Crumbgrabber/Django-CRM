@@ -78,6 +78,8 @@ BOOKS = {
         entry(5, DRAWS, CHECKING, 4_000),
         entry(6, UNSORTED, CHECKING, 500),
     ],
+    "bills": [],
+    "bill_payments": [],
 }
 
 
@@ -157,6 +159,7 @@ def test_vendors_arrive_from_the_books(connected, admin_client):
     [
         sync.SyncError("Could not reach LineLedger."),
         KeyError("lines"),
+        DatabaseError("made up"),
     ],
 )
 def test_a_failed_refresh_keeps_the_last_copy(connected, admin_client, failure):
@@ -178,6 +181,124 @@ def test_refused_key_is_reported(connected, admin_client, status, words):
         response = admin_client.post(REFRESH)
     assert response.status_code == 502
     assert words in response.json()["error"]
+
+
+PAYABLE, RECEIVABLE, WEAR, WORN, FEES = range(8, 13)
+OWED_ACCOUNTS = [
+    account(PAYABLE, "Payable", "liability", "accounts_payable"),
+    account(RECEIVABLE, "Receivable", "asset", "accounts_receivable"),
+    account(WEAR, "Depreciation", "expense", "depreciation"),
+    account(WORN, "Accumulated depreciation", "asset", "fixed_asset"),
+    account(FEES, "Bank fees", "expense", "operating_expense"),
+]
+
+
+def journal(pk, day, *amounts, vendor=None):
+    """``amounts`` are (account, cents): positive debits, negative credits."""
+    made = entry(pk, CHECKING, CHECKING, 0, entry_date=day)
+    made["lines"] = [
+        {
+            "id": pk * 10 + n,
+            "account_id": account_id,
+            "debit_cents": max(cents, 0),
+            "credit_cents": max(-cents, 0),
+            "contact_id": vendor,
+            "memo": "",
+        }
+        for n, (account_id, cents) in enumerate(amounts)
+    ]
+    return made
+
+
+def books_of(*entries, **extra):
+    books = {**BOOKS, "accounts": BOOKS["accounts"] + OWED_ACCOUNTS}
+    return {**books, "entries": list(entries), **extra}
+
+
+def totals(client, books, month):
+    assert press_refresh(client, books).status_code == 200
+    data = client.get(f"{SUMMARY}?month={month}").json()
+    return data["in_cents"], data["cost_cents"], data["moved_cents"]
+
+
+BILL = journal(1, "2026-10-02", (HOSTING, 8_000), (PAYABLE, -8_000))
+INVOICE = journal(2, "2026-10-03", (RECEIVABLE, 20_000), (SALES, -20_000))
+DEPRECIATION = journal(3, "2026-10-31", (WEAR, 900), (WORN, -900))
+
+
+@pytest.mark.django_db
+def test_unpaid_documents_and_depreciation_count_nothing(connected, admin_client):
+    books = books_of(BILL, INVOICE, DEPRECIATION)
+    assert totals(admin_client, books, "2026-10") == (0, 0, 0)
+
+
+@pytest.mark.django_db
+def test_payments_count_on_the_payment_date(connected, admin_client):
+    books = books_of(
+        BILL,
+        INVOICE,
+        journal(4, "2026-11-04", (PAYABLE, 2_000), (CHECKING, -2_000)),
+        journal(5, "2026-11-09", (CHECKING, 20_000), (RECEIVABLE, -20_000)),
+        bills=[{"id": 70, "journal_entry_id": 1, "total_cents": 8_000}],
+        bill_payments=[
+            {
+                "journal_entry_id": 4,
+                "applications": [{"bill_id": 70, "amount_cents": 2_000}],
+            }
+        ],
+    )
+    assert totals(admin_client, books, "2026-10") == (0, 0, 0)
+    assert totals(admin_client, books, "2026-11") == (20_000, 2_000, 0)
+    names = {
+        row["category_name"] for row in admin_client.get(TRANSACTIONS).json()["results"]
+    }
+    assert names == {"Hosting", "Sales"}
+
+
+@pytest.mark.django_db
+def test_a_transfer_with_a_fee_keeps_both(connected, admin_client):
+    books = books_of(
+        journal(1, "2026-11-05", (SAVINGS, 10_000), (FEES, 25), (CHECKING, -10_025))
+    )
+    assert totals(admin_client, books, "2026-11") == (0, 25, 10_000)
+
+
+def answer(status, body=None, **headers):
+    made = requests.Response()
+    made.status_code = status
+    made._content = json.dumps(body or {}).encode()
+    made.headers.update(headers)
+    return made
+
+
+def empty_page():
+    return answer(200, {"data": [], "meta": {"last_page": 1, "total": 0}})
+
+
+def test_a_rate_limit_is_waited_out(settings):
+    settings.LINELEDGER_API_URL = "http://ledger.test"
+    replies = [answer(429, **{"Retry-After": "7"})] + [empty_page() for _ in range(5)]
+    with patch("requests.Session.get", side_effect=replies):
+        with patch("bills.sync.time.sleep") as sleep:
+            assert sync.fetch_books()["entries"] == []
+    sleep.assert_called_once_with(7)
+
+
+def test_a_long_rate_limit_fails_clearly(settings):
+    settings.LINELEDGER_API_URL = "http://ledger.test"
+    limited = answer(429, **{"Retry-After": "100"})
+    with patch("requests.Session.get", return_value=limited):
+        with patch("bills.sync.time.sleep"):
+            with pytest.raises(sync.SyncError, match="rate limiting"):
+                sync.fetch_books()
+
+
+@pytest.mark.django_db
+def test_hidden_payroll_entries_are_counted(connected, admin_client):
+    books = copy.deepcopy(BOOKS)
+    books["entries"][0]["lines"] = []
+    data = press_refresh(admin_client, books).json()
+    assert data["hidden_entries"] == 1
 
 
 @pytest.mark.django_db
