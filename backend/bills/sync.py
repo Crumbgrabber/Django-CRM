@@ -28,6 +28,10 @@ INCOME_TYPES = frozenset({"income"})
 _LONG_NUMBER = re.compile(r"\d{4,}")
 
 
+# The books' holding category, shown to the reader as what it means.
+RENAMED_ACCOUNTS = {"ask my accountant": "Not sorted yet"}
+
+
 class SyncError(Exception):
     """A failed Refresh. The message is shown to the admin who pressed it."""
 
@@ -45,6 +49,11 @@ def is_connected(org) -> bool:
 
 def _mask(text) -> str:
     return _LONG_NUMBER.sub("****", str(text or "")).strip()
+
+
+def _account_name(name) -> str:
+    name = _mask(name).rstrip("* ")[:255]
+    return RENAMED_ACCOUNTS.get(name.lower(), name)
 
 
 def _fetch_all(session, resource: str) -> list[dict]:
@@ -182,7 +191,7 @@ def _upsert(model, org, incoming: dict[int, dict]) -> dict:
 def _parse(books: dict):
     accounts = {
         a["id"]: {
-            "name": _mask(a["name"]).rstrip("* ")[:255],
+            "name": _account_name(a["name"]),
             "type": a["type"],
             "subtype": a["subtype"],
             "currency": a["currency_code"] or "",

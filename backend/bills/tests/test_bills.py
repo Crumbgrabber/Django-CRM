@@ -103,6 +103,8 @@ def test_counting_rules(connected, admin_client):
     assert data["left_cents"] == 96_500
     assert data["moved_cents"] == 17_000
     assert [row["name"] for row in data["by_vendor"]] == ["No vendor"]
+    categories = {row["name"] for row in data["by_category"]}
+    assert categories == {"Hosting", "Not sorted yet"}
     text = json.dumps(data) + json.dumps(admin_client.get(TRANSACTIONS).json())
     assert "123456789" not in text and "99998888" not in text
 
